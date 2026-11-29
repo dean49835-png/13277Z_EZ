@@ -23,8 +23,8 @@ void default_constants() {
   chassis.pid_turn_constants_set(2.7, 0.00, 16.8, 0.0);     //2.7 0.05 16.8 15 Turn in place constants Kp Ki Kd Kstart
   chassis.pid_swing_constants_set(9.0, 0.0, 80.0);           //9 0 80 Swing constants
 
-  chassis.pid_odom_angular_constants_set(4.4, 0.0, 41);    // 5 0 40 Angular control for odom motions
-  chassis.pid_odom_boomerang_constants_set(6, 0.0, 35);  // Angular control for boomerang motions
+  chassis.pid_odom_angular_constants_set(4.4, 0.0, 42);    // 5 0 40 Angular control for odom motions
+  chassis.pid_odom_boomerang_constants_set(6.5, 0.0, 27);  //5 0 30 Angular control for boomerang motions
 
   // Exit conditions
   chassis.pid_turn_exit_condition_set(90_ms, 3_deg, 250_ms, 7_deg, 500_ms, 500_ms);
@@ -58,9 +58,12 @@ void wait_until_change_speed() {      //PID tunung
   chassis.odom_pose_set({0_in, 0_in, 0_deg});
   chassis.pid_targets_reset();
 
-  chassis.pid_odom_set({{24_in, 0_in}, fwd, ds}, false);
+  chassis.pid_odom_set({{24_in, 0_in}, rev, ds}, false);
   chassis.pid_wait();
 
+  /** 
+  chassis.pid_odom_set({{{24_in, 24_in, 45_deg}, fwd, ds}}, false);
+  chassis.pid_wait();
 
   /** 
   chassis.pid_odom_set({{24_in, 0_in}, fwd, ds}, false);
@@ -80,9 +83,6 @@ void wait_until_change_speed() {      //PID tunung
   /** 
   chassis.pid_turn_set(90_deg, ds, cw);
   chassis.pid_wait();
-
-  chassis.pid_turn_set(0_deg, ds, ccw);
-  chassis.pid_wait(); 
    
   chassis.pid_drive_set(32_in, ds, true);
   chassis.pid_wait();
