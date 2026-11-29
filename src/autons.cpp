@@ -17,13 +17,13 @@ const int ds = 95;
 ///
 void default_constants() {
   // P, I, D, and Start I
-  chassis.pid_drive_constants_set(8.0, 0, 15, 0);     //Kp Ki Kd Kistart  //8 0 15.0 | 12 0 130 Fwd/rev constants, used for odom and non odom motions
+  chassis.pid_drive_constants_set(8.0, 0, 36.5, 0);     //Kp Ki Kd Kistart  //8 0 15.0 | 12 0 130 Fwd/rev constants, used for odom and non odom motions
   chassis.pid_heading_constants_set(5, 0.0, 12);        // 5 0 12 Holds the robot straight while going forward without odom
 
-  chassis.pid_turn_constants_set(2.7, 0.05, 15.0, 15.0);     //2.7 0.05 15 15 Turn in place constants Kp Ki Kd Kstart
+  chassis.pid_turn_constants_set(2.7, 0.00, 16.8, 0.0);     //2.7 0.05 16.8 15 Turn in place constants Kp Ki Kd Kstart
   chassis.pid_swing_constants_set(9.0, 0.0, 80.0);           //9 0 80 Swing constants
 
-  chassis.pid_odom_angular_constants_set(7, 0.0, 60);    // 7 0 60 Angular control for odom motions
+  chassis.pid_odom_angular_constants_set(4.4, 0.0, 41);    // 5 0 40 Angular control for odom motions
   chassis.pid_odom_boomerang_constants_set(6, 0.0, 35);  // Angular control for boomerang motions
 
   // Exit conditions
@@ -31,8 +31,8 @@ void default_constants() {
   chassis.pid_swing_exit_condition_set(90_ms, 3_deg, 250_ms, 7_deg, 500_ms, 500_ms);
   chassis.pid_drive_exit_condition_set(90_ms, 0.5_in, 250_ms, 3_in, 500_ms, 500_ms);
 
-  chassis.pid_odom_turn_exit_condition_set(90_ms, 3_deg, 250_ms, 7_deg, 500_ms, 750_ms);
-  chassis.pid_odom_drive_exit_condition_set(90_ms, 0.5_in, 250_ms, 3_in, 500_ms, 750_ms);
+  chassis.pid_odom_turn_exit_condition_set(90_ms, 0.5_deg, 250_ms, 1.5_deg, 500_ms, 750_ms);
+  chassis.pid_odom_drive_exit_condition_set(90_ms, 0.5_in, 250_ms, 0.5_in, 500_ms, 750_ms);
   chassis.pid_turn_chain_constant_set(3_deg);
   chassis.pid_swing_chain_constant_set(5_deg);
   chassis.pid_drive_chain_constant_set(3_in);
@@ -44,7 +44,7 @@ void default_constants() {
 
   // The amount that turns are prioritized over driving in odom motions
   // - if you have tracking wheels, you can run this higher.  1.0 is the max
-  chassis.odom_turn_bias_set(0.5);
+  chassis.odom_turn_bias_set(1.0);
 
   chassis.odom_look_ahead_set(24_in);           // This is how far ahead in the path the robot looks at
   chassis.odom_boomerang_distance_set(16_in);  // This sets the maximum distance away from target that the carrot point can be
@@ -55,8 +55,39 @@ void default_constants() {
 
 void wait_until_change_speed() {      //PID tunung
 
-  chassis.pid_drive_set(32_in, ds, false);
+  chassis.odom_pose_set({0_in, 0_in, 0_deg});
+  chassis.pid_targets_reset();
+
+  chassis.pid_odom_set({{24_in, 0_in}, fwd, ds}, false);
   chassis.pid_wait();
+
+
+  /** 
+  chassis.pid_odom_set({{24_in, 0_in}, fwd, ds}, false);
+  chassis.pid_wait();
+  
+
+  /** 
+  chassis.pid_turn_set(45_deg, ds);
+  chassis.pid_wait(); 
+
+  chassis.pid_odom_set({{24_in, 24_in}, fwd, ds}, false);
+  chassis.pid_wait();
+  
+
+  
+
+  /** 
+  chassis.pid_turn_set(90_deg, ds, cw);
+  chassis.pid_wait();
+
+  chassis.pid_turn_set(0_deg, ds, ccw);
+  chassis.pid_wait(); 
+   
+  chassis.pid_drive_set(32_in, ds, true);
+  chassis.pid_wait();
+  */
+  
 }
 
 
