@@ -10,7 +10,7 @@ const int DRIVE_SPEED = 115;
 const int TURN_SPEED = 110;
 const int SWING_SPEED = 115;
 
-const int ds = 95;
+const int ds = 90;
 
 ///
 // Constants
@@ -24,7 +24,7 @@ void default_constants() {
   chassis.pid_swing_constants_set(9.0, 0.0, 80.0);           //9 0 80 Swing constants
 
   chassis.pid_odom_angular_constants_set(4.4, 0.0, 42);    // 5 0 40 Angular control for odom motions
-  chassis.pid_odom_boomerang_constants_set(6.5, 0.0, 27);  //5 0 30 Angular control for boomerang motions
+  chassis.pid_odom_boomerang_constants_set(9.0, 0.0, 34);  //6.5 0 27, 9 0 34 Angular control for boomerang motions
 
   // Exit conditions
   chassis.pid_turn_exit_condition_set(90_ms, 3_deg, 250_ms, 7_deg, 500_ms, 500_ms);
@@ -48,7 +48,7 @@ void default_constants() {
 
   chassis.odom_look_ahead_set(24_in);           // This is how far ahead in the path the robot looks at
   chassis.odom_boomerang_distance_set(16_in);  // This sets the maximum distance away from target that the carrot point can be
-  chassis.odom_boomerang_dlead_set(0.625);     // This handles how aggressive the end of boomerang motions are
+  chassis.odom_boomerang_dlead_set(0.50);     // 0.625 This handles how aggressive the end of boomerang motions are
 
   chassis.pid_angle_behavior_set(ez::shortest);  // Changes the default behavior for turning, this defaults it to the shortest path there
 }
@@ -58,7 +58,15 @@ void wait_until_change_speed() {      //PID tunung
   chassis.odom_pose_set({0_in, 0_in, 0_deg});
   chassis.pid_targets_reset();
 
-  chassis.pid_odom_set({{24_in, 0_in}, rev, ds}, false);
+  chassis.pid_odom_set({{{24_in, 24_in, 30_deg}, fwd, ds}}, true);
+  chassis.pid_wait();
+
+  /** 
+  chassis.pid_odom_set({{{24_in, 24_in, 60_deg}, fwd, ds}}, true);
+  chassis.pid_wait();
+
+  /** 
+  chassis.pid_odom_set({{0_in, -24_in}, rev, ds}, false);
   chassis.pid_wait();
 
   /** 
