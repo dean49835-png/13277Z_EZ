@@ -59,6 +59,17 @@ void wait_until_change_speed() {      //PID tunung
   chassis.pid_targets_reset();
 
   chassis.pid_odom_set({{{24_in, 24_in, 30_deg}, fwd, ds}}, true);
+  chassis.pid_wait_quick();
+
+  chassis.pid_odom_set({{{0_in, 48_in, -25_deg}, fwd, ds}}, true);
+  chassis.pid_wait();
+
+  chassis.pid_wait();
+
+  /** 
+  chassis.pid_odom_set({{{24_in, 24_in, 30_deg}, fwd, ds},
+                        {{0_in, 48_in, -15_deg}, fwd, ds}
+                        }, true);
   chassis.pid_wait();
 
   /** 
