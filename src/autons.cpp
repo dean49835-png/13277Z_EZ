@@ -17,14 +17,14 @@ const int ds = 90;
 ///
 void default_constants() {
   // P, I, D, and Start I
-  chassis.pid_drive_constants_set(8.0, 0, 36.5, 0);     //Kp Ki Kd Kistart  //8 0 15.0 | 12 0 130 Fwd/rev constants, used for odom and non odom motions
+  chassis.pid_drive_constants_set(8.0, 0, 36.5, 0);     //Kp Ki Kd Kistart  //8 0 36.5 | 12 0 130 Fwd/rev constants, used for odom and non odom motions
   chassis.pid_heading_constants_set(5, 0.0, 12);        // 5 0 12 Holds the robot straight while going forward without odom
 
-  chassis.pid_turn_constants_set(2.7, 0.00, 16.8, 0.0);     //2.7 0.05 16.8 15 Turn in place constants Kp Ki Kd Kstart
+  chassis.pid_turn_constants_set(2.7, 0.00, 16.8, 0.0);     //2.7 0.0 16.8 0 Turn in place constants Kp Ki Kd Kstart
   chassis.pid_swing_constants_set(9.0, 0.0, 80.0);           //9 0 80 Swing constants
 
-  chassis.pid_odom_angular_constants_set(4.4, 0.0, 42);    // 5 0 40 Angular control for odom motions
-  chassis.pid_odom_boomerang_constants_set(9.0, 0.0, 34);  //6.5 0 27, 9 0 34 Angular control for boomerang motions
+  chassis.pid_odom_angular_constants_set(4.4, 0.0, 42);    // 4.4 0 42 Angular control for odom motions
+  chassis.pid_odom_boomerang_constants_set(9.0, 0.0, 34);  //9 0 34 Angular control for boomerang motions
 
   // Exit conditions
   chassis.pid_turn_exit_condition_set(90_ms, 3_deg, 250_ms, 7_deg, 500_ms, 500_ms);
@@ -54,9 +54,37 @@ void default_constants() {
 }
 
 void wait_until_change_speed() {      //PID tunung
-
   chassis.odom_pose_set({0_in, 0_in, 0_deg});
   chassis.pid_targets_reset();
+  uint32_t start_time = pros::millis();
+ 
+  claw.set(false);
+  chassis.pid_wait();
+
+  toggler.tare_position();
+  uint32_t toggleTime = pros::millis();
+  const uint32_t TimeCeiling = 600; 
+
+  toggler.move_relative(-500, 100); 
+
+  while (toggler.get_position() < 360) {
+   
+    if (pros::millis() - toggleTime > TimeCeiling) {
+      break; 
+    }
+    pros::delay(10);
+  }
+
+// 3. Stop the motor when finished or timed out
+toggler.move(0);
+  
+
+  double elapsed_sec = (pros::millis() - start_time) / 1000.0;
+  pros::lcd::print(2, "Time: %.2f sec", elapsed_sec);
+
+
+  /** 
+  
 
   chassis.pid_odom_set({{{24_in, 24_in, 30_deg}, fwd, ds}}, true);
   chassis.pid_wait_quick();
@@ -64,9 +92,6 @@ void wait_until_change_speed() {      //PID tunung
   chassis.pid_odom_set({{{0_in, 48_in, -25_deg}, fwd, ds}}, true);
   chassis.pid_wait();
 
-  chassis.pid_wait();
-
-  /** 
   chassis.pid_odom_set({{{24_in, 24_in, 30_deg}, fwd, ds},
                         {{0_in, 48_in, -15_deg}, fwd, ds}
                         }, true);
