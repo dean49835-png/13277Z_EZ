@@ -23,6 +23,11 @@ ez::Drive chassis(
 ez::tracking_wheel horiz_tracker(-14, 2.0, -4.35);  // This tracking wheel is perpendicular to the drive wheels
 ez::tracking_wheel vert_tracker(15, 2.0, 0.01);   // This tracking wheel is parallel to the drive wheels
 
+pros::Distance back_distance(2);
+pros::Distance front_distance(9);
+pros::Distance right_distance(8);
+pros::Distance left_distance(7);
+
 /**
  * Runs initialization code. This occurs as soon as the program is started.
  *
@@ -54,10 +59,10 @@ void initialize() {
 
   // Autonomous Selector using LLEMU
   ez::as::auton_selector.autons_add({
-      {"PID tuning", wait_until_change_speed},
       {"blue, red 15 sec auton", drive_example},
       {"Skills", turn_example},
       {"do nothing", drive_and_turn},
+      {"PID tuning", wait_until_change_speed},
       {"Swing Turn\n\nSwing in an 'S' curve", swing_example},
       {"Motion Chaining\n\nDrive forward, turn, and come back, but blend everything together :D", motion_chaining},
       {"Combine all 3 movements", combining_movements},
@@ -110,7 +115,15 @@ void competition_initialize() {
  * will be stopped. Re-enabling the robot will restart the task, not re-start it
  * from where it left off.
  */
+
+uint32_t global_auton_start_time = 0;
+double global_auton_elapsed_time = 0.0;
+bool global_auton_finished = false;
+
 void autonomous() {
+  global_auton_start_time = pros::millis();
+  global_auton_finished = false;
+
   chassis.pid_targets_reset();                // Resets PID targets to 0
   chassis.drive_imu_reset();                  // Reset gyro position to 0
   chassis.drive_sensor_reset();               // Reset drive sensors to 0
@@ -119,6 +132,11 @@ void autonomous() {
   cascade1.set_brake_mode(pros::E_MOTOR_BRAKE_HOLD);
   cascade2.set_brake_mode(pros::E_MOTOR_BRAKE_HOLD);
   cascade3.set_brake_mode(pros::E_MOTOR_BRAKE_HOLD);
+
+  ez::as::auton_selector.selected_auton_call();  // Calls selected auton from autonomous selector
+
+  global_auton_elapsed_time = (pros::millis() - global_auton_start_time) / 1000.0;
+  global_auton_finished = true;
 
 
   /*
@@ -134,7 +152,6 @@ void autonomous() {
   to be consistent
   */
 
-  ez::as::auton_selector.selected_auton_call();  // Calls selected auton from autonomous selector
 }
 
 /**
@@ -157,29 +174,38 @@ void screen_print_tracker(ez::tracking_wheel *tracker, std::string name, int lin
  */
 void ez_screen_task() {
   while (true) {
-    // Only run this when not connected to a competition switch
     if (!pros::competition::is_connected()) {
-      // Blank page for odom debugging
       if (chassis.odom_enabled() && !chassis.pid_tuner_enabled()) {
-        // If we're on the first blank page...
+        
+        // Display Auton Time when PID tuner is closed
+        if (global_auton_finished)
+        {
+          ez::screen_print("Auton Time: " + util::to_string_with_precision(global_auton_elapsed_time) + "s (Done)", 2);
+        } 
+        else if (global_auton_start_time > 0) 
+        {
+          double current_elapsed = (pros::millis() - global_auton_start_time) / 1000.0;
+          ez::screen_print("Auton Time: " + util::to_string_with_precision(current_elapsed) + "s (Running)", 2);
+        }
+
+        ez::screen_print("Right Dist: " + std::to_string(right_distance.get()) + " mm", 3);
+        ez::screen_print("Left Dist:  " + std::to_string(left_distance.get()) + " mm", 4);
+        ez::screen_print("Back Dist:  " + std::to_string(back_distance.get()) + " mm", 5);
+        ez::screen_print("Front Dist: " + std::to_string(front_distance.get()) + " mm" , 6);
+
         if (ez::as::page_blank_is_on(0)) {
-          // Display X, Y, and Theta
           ez::screen_print("x: " + util::to_string_with_precision(chassis.odom_x_get()) +
                                "\ny: " + util::to_string_with_precision(chassis.odom_y_get()) +
                                "\na: " + util::to_string_with_precision(chassis.odom_theta_get()),
-                           1);  // Don't override the top Page line
+                           1);  
 
-          // Display all trackers that are being used
           screen_print_tracker(chassis.odom_tracker_left, "l", 4);
           screen_print_tracker(chassis.odom_tracker_right, "r", 5);
           screen_print_tracker(chassis.odom_tracker_back, "b", 6);
           screen_print_tracker(chassis.odom_tracker_front, "f", 7);
         }
       }
-    }
-
-    // Remove all blank pages when connected to a comp switch
-    else {
+    } else {
       if (ez::as::page_blank_amount() > 0)
         ez::as::page_blank_remove_all();
     }
@@ -270,11 +296,11 @@ void opcontrol() {
     // Control buttons for our bot
      
      
-    pros::lcd::print(7, "Cascade Deg: %.2f", cascade1.get_position());
+   
     // Available sizes: pros::E_TEXT_SMALL, pros::E_TEXT_MEDIUM, pros::E_TEXT_LARGE, pros::E_TEXT_MEDIUM_CENTER, pros::E_TEXT_LARGE_CENTER
     // Only print Cascade and Odom coordinates when the PID Tuner is NOT open
     if (!chassis.pid_tuner_enabled()) {
-      pros::lcd::print(6, "X: %.2f  Y: %.2f  Theta: %.2f", chassis.odom_x_get(), chassis.odom_y_get(), chassis.odom_theta_get());
+      pros::lcd::print(7, "X: %.2f  Y: %.2f  Theta: %.2f", chassis.odom_x_get(), chassis.odom_y_get(), chassis.odom_theta_get());
     }
     
     /**

@@ -87,4 +87,9 @@ void opcontrol(void);
 //#include <iostream>
 #endif
 
+extern pros::Distance back_distance;
+extern pros::Distance front_distance;
+extern pros::Distance right_distance;
+extern pros::Distance left_distance;
+
 #endif  // _PROS_MAIN_H_
