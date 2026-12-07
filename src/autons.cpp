@@ -109,95 +109,7 @@ void default_constants() {
 
 void turn_example()   //SKillS
 {  
-  chassis.odom_pose_set({0_in, 0_in, 0_deg});
-  chassis.pid_targets_reset();
-  chassis.drive_sensor_reset();
-  chassis.pid_targets_reset();
   
-  claw.set(false);
-
-  toggler.tare_position(); //set motor pos = 0
-  uint32_t toggleTime = pros::millis();
-  const uint32_t TimeCeilToggle = 1250; 
-  
-  toggler.move_relative(1600, 127); 
-  while (toggler.get_position() < 1000)
-   {
-    if (pros::millis() - toggleTime > TimeCeilToggle) 
-    {
-      break; 
-    }
-    pros::delay(10);
-  }
-  toggler.move(0);
-  move_cascade_timed(127,300);
-  pros::delay(100);
-
-  chassis.pid_drive_set(16.4_in, ds, true);
-  chassis.pid_wait();
-
-  chassis.pid_turn_set(90_deg, ds, cw);
-  chassis.pid_wait();
-  
-  chassis.pid_drive_set(8.5_in, ds, true);
-  chassis.pid_wait();
-
-  move_cascade_timed(-90,300);
-  claw.set(true);
-  chassis.pid_drive_set(-15_in, ds, true);
-  chassis.pid_wait();
-
-  chassis.pid_turn_set(45_deg, ds, ccw);
-  chassis.pid_wait();
-
-  chassis.pid_drive_set(25_in, 40, true);
-  pros::delay(1900);
-  claw.set(false);
-  chassis.pid_wait();
-
-  move_cascade_timed(127,400);
-  chassis.pid_drive_set(10_in, ds, true);
-  chassis.pid_wait();
-
-  chassis.pid_turn_set(180_deg, ds, cw);
-  chassis.pid_wait();
-
-  chassis.pid_drive_set(16_in, ds, true);
-  chassis.pid_wait();
-
-  move_cascade_timed(-90,250);
-  chassis.pid_wait();
-
-  claw.set(true);
-  chassis.pid_drive_set(-15_in, ds, true);
-  move_cascade_timed(-90,100);
-  chassis.pid_wait();
-
-  chassis.pid_turn_set(135_deg, ds, ccw);
-  chassis.pid_wait();
-  
-  chassis.pid_drive_set(25_in, 40, true);
-  pros::delay(1900);
-  claw.set(false);
-  chassis.pid_wait();
-
-  move_cascade_timed(127,650);
-  chassis.pid_drive_set(11_in, ds, true);
-  chassis.pid_wait();
-
-  chassis.pid_turn_set(-90_deg, ds, cw);
-  chassis.pid_wait();
-
-  chassis.pid_drive_set(17_in, ds, true);
-  chassis.pid_wait();
-
-  move_cascade_timed(-90,150);
-  claw.set(true);
-  chassis.pid_wait();
-
-  move_cascade_timed(-90, 300);
-  chassis.pid_drive_set(-30_in, ds, true);
-  chassis.pid_wait();
 
 }
 
@@ -205,7 +117,7 @@ void turn_example()   //SKillS
 
 
 void drive_example() 
-{    //colored 15sec auton
+{    //colored 15sec auton(pid movement only)
 
   chassis.odom_pose_set({0_in, 0_in, 0_deg});
   chassis.pid_targets_reset();
@@ -332,7 +244,7 @@ void drive_and_turn() { // do nothing
 
 }
 
-void wait_until_change_speed()                      //Testing
+void wait_until_change_speed()                      //Testing(odom movement)
 {  
   chassis.odom_pose_set({0_in, 0_in, 0_deg});
   chassis.pid_targets_reset();
