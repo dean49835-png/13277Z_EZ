@@ -23,11 +23,6 @@ void move_cascade_timed(int speed, uint32_t duration_ms)
     cascade3.move(0);
 }
 
-const double RIGHT_OFFSET = 6.12;
-const double LEFT_OFFSET  = 6.35;
-const double BACK_OFFSET  = 9.73;
-const double FRONT_OFFSET = 9.72;
-
 double get_valid_dist_in(pros::Distance& sensor) 
 {
   int raw_mm = sensor.get();
@@ -35,46 +30,32 @@ double get_valid_dist_in(pros::Distance& sensor)
   return raw_mm / 25.4;
 }
 
-void reset_y_back(double wall_y = 0.0) 
+void reset_y_bottom(pros::Distance& sensor, double offset, double wall_y = 0.0) 
 {
-  double dist_in = get_valid_dist_in(back_distance);
+  double dist_in = get_valid_dist_in(sensor);
   if (dist_in < 0) return;
-  chassis.odom_y_set((wall_y + dist_in + BACK_OFFSET) * 1_in);
+  chassis.odom_y_set((wall_y + dist_in + offset) * 1_in);
 }
 
-void reset_y_front(double wall_y) 
+void reset_y_top(pros::Distance& sensor, double offset, double wall_y) 
 {
-  double dist_in = get_valid_dist_in(front_distance);
+  double dist_in = get_valid_dist_in(sensor);
   if (dist_in < 0) return;
-  chassis.odom_y_set((wall_y - dist_in - FRONT_OFFSET) * 1_in);
+  chassis.odom_y_set((wall_y - dist_in - offset) * 1_in);
 }
 
-void reset_y_left(double wall_y = 0.0) 
+void reset_x_left_wall(pros::Distance& sensor, double offset, double wall_x = 0.0) 
 {
-  double dist_in = get_valid_dist_in(left_distance);
+  double dist_in = get_valid_dist_in(sensor);
   if (dist_in < 0) return;
-  chassis.odom_y_set((wall_y + dist_in + LEFT_OFFSET) * 1_in);
+  chassis.odom_x_set((wall_x + dist_in + offset) * 1_in);
 }
 
-void reset_x_left(double wall_x = 0.0)
- {
-  double dist_in = get_valid_dist_in(left_distance);
-  if (dist_in < 0) return;
-  chassis.odom_x_set((wall_x + dist_in + LEFT_OFFSET) * 1_in);
-}
-
-void reset_x_right(double wall_x) 
+void reset_x_right_wall(pros::Distance& sensor, double offset, double wall_x) 
 {
-  double dist_in = get_valid_dist_in(right_distance);
+  double dist_in = get_valid_dist_in(sensor);
   if (dist_in < 0) return;
-  chassis.odom_x_set((wall_x - dist_in - RIGHT_OFFSET) * 1_in);
-}
-
-void reset_x_back(double wall_x = 0.0) 
-{
-  double dist_in = get_valid_dist_in(back_distance);
-  if (dist_in < 0) return;
-  chassis.odom_x_set((wall_x + dist_in - BACK_OFFSET) * 1_in);
+  chassis.odom_x_set((wall_x - dist_in - offset) * 1_in);
 }
 
 
@@ -83,13 +64,13 @@ void reset_x_back(double wall_x = 0.0)
 ///
 void default_constants() {
   // P, I, D, and Start I
-  chassis.pid_drive_constants_set(8.0, 0, 36.5, 0);     //Kp Ki Kd Kistart  //8 0 36.5 | 12 0 130 Fwd/rev constants, used for odom and non odom motions
+  chassis.pid_drive_constants_set(8.0, 0.05, 36.5, 2.0);     //Kp Ki Kd Kistart  //8 0 36.5 | 12 0 130 Fwd/rev constants, used for odom and non odom motions
   chassis.pid_heading_constants_set(5, 0.0, 12);        // 5 0 12 Holds the robot straight while going forward without odom
 
   chassis.pid_turn_constants_set(2.7, 0.00, 16.8, 0.0);     //2.7 0.0 16.8 0 Turn in place constants Kp Ki Kd Kstart
   chassis.pid_swing_constants_set(9.0, 0.0, 80.0);           //9 0 80 Swing constants
 
-  chassis.pid_odom_angular_constants_set(4.4, 0.0, 42);    // 4.4 0 42 Angular control for odom motions
+  chassis.pid_odom_angular_constants_set(4.6, 0.0, 42);    // 4.4 0 42 Angular control for odom motions
   chassis.pid_odom_boomerang_constants_set(9.0, 0.0, 34);  //9 0 34 Angular control for boomerang motions
 
   // Exit conditions
@@ -98,7 +79,9 @@ void default_constants() {
   chassis.pid_drive_exit_condition_set(90_ms, 0.5_in, 250_ms, 3_in, 500_ms, 500_ms);
 
   chassis.pid_odom_turn_exit_condition_set(90_ms, 0.5_deg, 250_ms, 1.5_deg, 500_ms, 750_ms);
-  chassis.pid_odom_drive_exit_condition_set(90_ms, 0.5_in, 250_ms, 0.5_in, 500_ms, 750_ms);
+
+  chassis.pid_odom_drive_exit_condition_set(90_ms, 0.25_in, 250_ms, 0.5_in, 500_ms, 750_ms);
+  
   chassis.pid_turn_chain_constant_set(3_deg);
   chassis.pid_swing_chain_constant_set(5_deg);
   chassis.pid_drive_chain_constant_set(3_in);
@@ -119,10 +102,8 @@ void default_constants() {
   chassis.pid_angle_behavior_set(ez::shortest);  // Changes the default behavior for turning, this defaults it to the shortest path there
 }
 
-
-
-void drive_example() {    //COLOR 15sec auton
-
+void turn_example()   //SKillS
+{  
   chassis.odom_pose_set({0_in, 0_in, 0_deg});
   chassis.pid_targets_reset();
   chassis.drive_sensor_reset();
@@ -154,7 +135,7 @@ void drive_example() {    //COLOR 15sec auton
   chassis.pid_wait();
   
   chassis.pid_drive_set(8.5_in, ds, true);
-  pros::delay(800);
+  chassis.pid_wait();
 
   move_cascade_timed(-90,300);
   claw.set(true);
@@ -213,8 +194,98 @@ void drive_example() {    //COLOR 15sec auton
   chassis.pid_drive_set(-30_in, ds, true);
   chassis.pid_wait();
 
-  reset_y_left(0.0);
-  reset_x_back(0.0);
+}
+
+
+
+
+void drive_example() 
+{    //colored 15sec auton
+
+  chassis.odom_pose_set({0_in, 0_in, 0_deg});
+  chassis.pid_targets_reset();
+  chassis.drive_sensor_reset();
+  chassis.pid_targets_reset();
+
+  claw.set(false);
+
+  toggler.tare_position(); //set motor pos = 0
+  uint32_t toggleTime = pros::millis();
+  const uint32_t TimeCeilToggle = 1250; 
+
+  toggler.move_relative(1275, 127); 
+  while (toggler.get_position() < 1000)
+   {
+    if (pros::millis() - toggleTime > TimeCeilToggle) 
+    {
+      break; 
+    }
+    pros::delay(10);
+  }
+  toggler.move(0);
+  move_cascade_timed(127,300);
+  chassis.pid_drive_set(16.4_in, ds, true);
+  chassis.pid_wait();
+
+  chassis.pid_turn_set(90_deg, ds, cw);
+
+  chassis.pid_drive_set(8.5_in, ds, true);
+  chassis.pid_wait();
+
+  move_cascade_timed(-90,300);
+  claw.set(true);
+  chassis.pid_drive_set(-15_in, ds, true);
+  chassis.pid_wait();
+
+  chassis.pid_turn_set(45_deg, ds, ccw);
+  chassis.pid_wait();
+
+  chassis.pid_drive_set(25_in, 40, true);
+  pros::delay(1900);
+  claw.set(false);
+  chassis.pid_wait();
+
+  move_cascade_timed(127,400);
+  chassis.pid_drive_set(10_in, ds, true);
+  chassis.pid_wait();
+
+  chassis.pid_turn_set(180_deg, ds, cw);
+  chassis.pid_wait();
+
+  chassis.pid_drive_set(16_in, ds, true);
+  chassis.pid_wait();
+
+  move_cascade_timed(-90,250);
+  claw.set(true);
+  chassis.pid_drive_set(-15_in, ds, true);
+  move_cascade_timed(-90,100);
+  chassis.pid_wait();
+
+  chassis.pid_turn_set(135_deg, ds, ccw);
+  chassis.pid_wait();
+  
+  chassis.pid_drive_set(25_in, 40, true);
+  pros::delay(1900);
+  claw.set(false);
+  chassis.pid_wait();
+
+  move_cascade_timed(127,650);
+  chassis.pid_drive_set(10.5_in, ds, true);
+  chassis.pid_wait();
+
+  chassis.pid_turn_set(-90_deg, ds, cw);
+  chassis.pid_wait();
+
+  chassis.pid_drive_set(17_in, ds, true);
+  chassis.pid_wait();
+
+  move_cascade_timed(-90,150);
+  claw.set(true);
+  chassis.pid_drive_set(-30_in, ds, true);
+  move_cascade_timed(-90, 400);
+  chassis.pid_wait();
+
+
 
 
 
@@ -228,18 +299,6 @@ void drive_example() {    //COLOR 15sec auton
    */
 
 }
-
-///
-// Turn Example
-///
-void turn_example() {  //SKILLS
-  chassis.odom_pose_set({0_in, 0_in, 0_deg});
-  chassis.pid_targets_reset();
-
-  chassis.pid_drive_set(19_in, ds, true);
-  chassis.pid_wait();
-}
-
 
 
 ///
@@ -267,17 +326,96 @@ void drive_and_turn() { // do nothing
 
 }
 
-void wait_until_change_speed()                      //pid tuning
- {      
+void wait_until_change_speed()                      //Testing
+{   
   chassis.odom_pose_set({0_in, 0_in, 0_deg});
   chassis.pid_targets_reset();
+  chassis.drive_sensor_reset();
+  chassis.pid_targets_reset();
 
+  claw.set(false);
 
+  toggler.tare_position(); //set motor pos = 0
+  uint32_t toggleTime = pros::millis();
+  const uint32_t TimeCeilToggle = 1250; 
 
-  chassis.pid_drive_set(11_in, ds, true);
-  cascade1.tare_position();
-  cascade1.move_relative(-750, -127); 
+  toggler.move_relative(1575, 127); 
+  while (toggler.get_position() < 1000)
+   {
+    if (pros::millis() - toggleTime > TimeCeilToggle) 
+    {
+      break; 
+    }
+    pros::delay(10);
+  }
+  toggler.move(0);
+  move_cascade_timed(127,300);
+  chassis.pid_odom_set({{0_in, 16.4_in}, fwd, ds});
   chassis.pid_wait();
+
+  chassis.pid_turn_set(90_deg, ds, cw);
+  chassis.pid_wait();
+
+  chassis.pid_odom_set({{8.5_in, 16.4_in}, fwd, ds});
+  chassis.pid_wait();
+
+  move_cascade_timed(-90,300);
+  claw.set(true);
+  chassis.pid_odom_set({{-6.5_in, 16.4_in}, rev, ds});
+  chassis.pid_wait();
+
+  chassis.pid_turn_set(45_deg, ds, ccw);
+  chassis.pid_wait();
+
+  chassis.pid_odom_set({{11.18_in, 34.08_in}, fwd, 40});
+  pros::delay(1900);
+  claw.set(false);
+  chassis.pid_wait();
+
+  move_cascade_timed(127,400);
+  chassis.pid_odom_set({{18.25_in, 41.15_in}, fwd, ds});
+  chassis.pid_wait();
+
+  chassis.pid_turn_set(180_deg, ds, cw);
+  chassis.pid_wait();
+
+  chassis.pid_odom_set({{18.25_in, 25.15_in}, fwd, ds});
+  chassis.pid_wait();
+
+  move_cascade_timed(-90,250);
+  claw.set(true);
+  chassis.pid_odom_set({{18.25_in, 40.15_in}, rev, ds});
+  move_cascade_timed(-90,100);
+  chassis.pid_wait();
+
+  chassis.pid_turn_set(135_deg, ds, ccw);
+  chassis.pid_wait();
+  
+  chassis.pid_odom_set({{35.93_in, 22.47_in}, fwd, 40});
+  pros::delay(1900);
+  claw.set(false);
+  chassis.pid_wait();
+
+  move_cascade_timed(127,650);
+  chassis.pid_odom_set({{43.35_in, 15.05_in}, fwd, ds});
+  chassis.pid_wait();
+
+  chassis.pid_turn_set(-90_deg, ds, cw);
+  chassis.pid_wait();
+
+  chassis.pid_odom_set({{26.35_in, 15.05_in}, fwd, ds});
+  chassis.pid_wait();
+
+  move_cascade_timed(-90,150);
+  claw.set(true);
+  chassis.pid_odom_set({{56.35_in, 15.05_in}, rev, ds});
+  move_cascade_timed(-90, 400);
+  chassis.pid_wait();
+
+  /**
+   * 
+   */
+ 
 }
 
 ///
