@@ -10,7 +10,7 @@ const int DRIVE_SPEED = 115;
 const int TURN_SPEED = 110;
 const int SWING_SPEED = 115;
 
-const int ds = 90;
+const int ds = 95;
 
 void move_cascade_timed(int speed, uint32_t duration_ms) 
 {
@@ -22,6 +22,11 @@ void move_cascade_timed(int speed, uint32_t duration_ms)
     cascade2.move(0);
     cascade3.move(0);
 }
+
+const double RIGHT_OFFSET = 6.12;
+const double LEFT_OFFSET  = 6.35;
+const double BACK_OFFSET  = 9.73;
+const double FRONT_OFFSET = 9.72;
 
 double get_valid_dist_in(pros::Distance& sensor) 
 {
@@ -224,10 +229,11 @@ void drive_example()
   }
   toggler.move(0);
   move_cascade_timed(127,300);
-  chassis.pid_drive_set(16.4_in, ds, true);
+  chassis.pid_drive_set(16.4_in, ds, true);      //ds
   chassis.pid_wait();
 
   chassis.pid_turn_set(90_deg, ds, cw);
+  chassis.pid_wait();
 
   chassis.pid_drive_set(8.5_in, ds, true);
   chassis.pid_wait();
@@ -327,7 +333,7 @@ void drive_and_turn() { // do nothing
 }
 
 void wait_until_change_speed()                      //Testing
-{   
+{  
   chassis.odom_pose_set({0_in, 0_in, 0_deg});
   chassis.pid_targets_reset();
   chassis.drive_sensor_reset();
@@ -335,11 +341,11 @@ void wait_until_change_speed()                      //Testing
 
   claw.set(false);
 
-  toggler.tare_position(); //set motor pos = 0
+  toggler.tare_position();
   uint32_t toggleTime = pros::millis();
   const uint32_t TimeCeilToggle = 1250; 
 
-  toggler.move_relative(1575, 127); 
+  toggler.move_relative(1275, 127); 
   while (toggler.get_position() < 1000)
    {
     if (pros::millis() - toggleTime > TimeCeilToggle) 
@@ -354,7 +360,7 @@ void wait_until_change_speed()                      //Testing
   chassis.pid_wait();
 
   chassis.pid_turn_set(90_deg, ds, cw);
-  chassis.pid_wait();
+  chassis.pid_wait(); 
 
   chassis.pid_odom_set({{8.5_in, 16.4_in}, fwd, ds});
   chassis.pid_wait();
@@ -411,6 +417,9 @@ void wait_until_change_speed()                      //Testing
   chassis.pid_odom_set({{56.35_in, 15.05_in}, rev, ds});
   move_cascade_timed(-90, 400);
   chassis.pid_wait();
+  reset_y_bottom(left_distance, LEFT_OFFSET, -0.15 - LEFT_OFFSET);
+  reset_x_right_wall(back_distance, BACK_OFFSET, 57.89 + BACK_OFFSET);
+
 
   /**
    * 
@@ -418,31 +427,89 @@ void wait_until_change_speed()                      //Testing
  
 }
 
-///
-// Wait Until and Changing Max Speed
-///
 
 
-///
-// Swing Example
-///
-void swing_example() {
-  // The first parameter is ez::LEFT_SWING or ez::RIGHT_SWING
-  // The second parameter is the target in degrees
-  // The third parameter is the speed of the moving side of the drive
-  // The fourth parameter is the speed of the still side of the drive, this allows for wider arcs
 
-  chassis.pid_swing_set(ez::LEFT_SWING, 45_deg, SWING_SPEED, 45);
+void swing_example()      //non color auton
+{                                                                      
+  chassis.odom_pose_set({0_in, 0_in, 0_deg});
+  chassis.pid_targets_reset();
+  chassis.drive_sensor_reset();
+  chassis.pid_targets_reset();
+
+  claw.set(false);
+
+  toggler.tare_position();
+  uint32_t toggleTime = pros::millis();
+  const uint32_t TimeCeilToggle = 1250; 
+
+  toggler.move_relative(1275, 127); 
+  while (toggler.get_position() < 1000)
+  {
+    if (pros::millis() - toggleTime > TimeCeilToggle) 
+    {
+      break; 
+    }
+    pros::delay(10);
+  }
+  toggler.move(0);
+  move_cascade_timed(127, 300);
+
+  chassis.pid_odom_set({{0_in, 16.4_in}, fwd, ds});
   chassis.pid_wait();
 
-  chassis.pid_swing_set(ez::RIGHT_SWING, 0_deg, SWING_SPEED, 45);
+  chassis.pid_turn_set(-90_deg, ds, ccw);
+  chassis.pid_wait(); 
+
+  chassis.pid_odom_set({{-8.5_in, 16.4_in}, fwd, ds});
   chassis.pid_wait();
 
-  chassis.pid_swing_set(ez::RIGHT_SWING, 45_deg, SWING_SPEED, 45);
+  move_cascade_timed(-90, 300);
+  claw.set(true);
+  chassis.pid_odom_set({{7.64_in, 16.4_in}, rev, ds});
   chassis.pid_wait();
 
-  chassis.pid_swing_set(ez::LEFT_SWING, 0_deg, SWING_SPEED, 45);
+  chassis.pid_turn_set(0_deg, ds, cw);
   chassis.pid_wait();
+
+  chassis.pid_odom_set({{7.64_in, 30.84_in}, fwd, 40});
+  pros::delay(1400);
+  claw.set(false);
+  chassis.pid_wait();
+
+  move_cascade_timed(127,400);
+  chassis.pid_odom_set({{7.64_in, 16.4_in}, rev, ds});
+  chassis.pid_wait();
+
+
+  chassis.pid_turn_set(-90_deg, ds, ccw);
+  chassis.pid_wait(); 
+
+  chassis.pid_odom_set({{-8.5_in, 16.4_in}, fwd, ds});
+  chassis.pid_wait();
+
+  move_cascade_timed(-90, 250);
+  claw.set(true);
+  chassis.pid_wait();
+
+  chassis.pid_odom_set({{12_in, 16.4_in}, rev, ds});
+  move_cascade_timed(-90,100);
+  chassis.pid_wait();
+
+  chassis.pid_turn_set(0_deg, 127, cw);
+  chassis.pid_wait();
+
+  chassis.pid_odom_set({{12_in, 0_in}, rev, ds});
+  cascade1.set_brake_mode(pros::E_MOTOR_BRAKE_COAST);
+  cascade2.set_brake_mode(pros::E_MOTOR_BRAKE_COAST);
+  cascade3.set_brake_mode(pros::E_MOTOR_BRAKE_COAST);
+  chassis.pid_wait();
+
+
+  /**
+   * 
+   */
+
 }
 
 ///

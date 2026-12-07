@@ -59,12 +59,13 @@ void initialize() {
 
   // Autonomous Selector using LLEMU
   ez::as::auton_selector.autons_add({
-      {"Testing", wait_until_change_speed},
+    
+      {"non color auton", swing_example},
+      {"Testing", wait_until_change_speed},      
       {"blue, red 15 sec auton", drive_example},
       {"Skills", turn_example},
       {"do nothing", drive_and_turn},
-      
-      {"Swing Turn\n\nSwing in an 'S' curve", swing_example},
+
       {"Motion Chaining\n\nDrive forward, turn, and come back, but blend everything together :D", motion_chaining},
       {"Combine all 3 movements", combining_movements},
       {"Interference\n\nAfter driving forward, robot performs differently if interfered or not", interfered_example},
