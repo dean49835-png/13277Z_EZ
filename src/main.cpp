@@ -20,13 +20,24 @@ ez::Drive chassis(
 //  - you should get positive values on the encoders going FORWARD and RIGHT
 // - `2.0` is the wheel diameter
 // - `4.0` is the distance from the center of the wheel to the center of the robot
-ez::tracking_wheel horiz_tracker(-14, 2.0, -4.35);  // This tracking wheel is perpendicular to the drive wheels
+ez::tracking_wheel horiz_tracker(-14, 2.0, -4.15);  // This tracking wheel is perpendicular to the drive wheels
 ez::tracking_wheel vert_tracker(15, 2.0, 0.01);   // This tracking wheel is parallel to the drive wheels
 
 pros::Distance back_distance(2);
 pros::Distance front_distance(9);
 pros::Distance right_distance(8);
 pros::Distance left_distance(7);
+
+
+void printLoc_f()
+  {
+      while (true)
+      {
+          ez::pose pose = chassis.odom_pose_get();
+          printf("X: %.2f  Y: %.2f  Theta: %.2f\n", pose.x, pose.y, pose.theta);
+          pros::delay(100);
+      }
+  }
 
 /**
  * Runs initialization code. This occurs as soon as the program is started.
@@ -57,17 +68,19 @@ void initialize() {
   chassis.opcontrol_curve_buttons_left_set(pros::E_CONTROLLER_DIGITAL_RIGHT, pros::E_CONTROLLER_DIGITAL_LEFT);  // If using tank, only the left side is used.
   // chassis.opcontrol_curve_buttons_right_set(pros::E_CONTROLLER_DIGITAL_Y, pros::E_CONTROLLER_DIGITAL_A);
 
+
+  
+
   // Autonomous Selector using LLEMU
   ez::as::auton_selector.autons_add({
-    
-      {"non color auton", swing_example},
-      {"Testing", wait_until_change_speed},      
-      {"blue, red 15 sec auton", drive_example},
       {"Skills", turn_example},
+      {"PID tune", combining_movements},
+      {"Testing1(its color auton but with coords)", wait_until_change_speed},  
+      {"Testing2", motion_chaining}, 
+      {"color auton(with only pid) ", drive_example},
+      {"non color auton", swing_example},   
       {"do nothing", drive_and_turn},
 
-      {"Motion Chaining\n\nDrive forward, turn, and come back, but blend everything together :D", motion_chaining},
-      {"Combine all 3 movements", combining_movements},
       {"Interference\n\nAfter driving forward, robot performs differently if interfered or not", interfered_example},
       {"Simple Odom\n\nThis is the same as the drive example, but it uses odom instead!", odom_drive_example},
       {"Pure Pursuit\n\nGo to (0, 30) and pass through (6, 10) on the way.  Come back to (0, 0)", odom_pure_pursuit_example},
@@ -75,13 +88,18 @@ void initialize() {
       {"Boomerang\n\nGo to (0, 24, 45) then come back to (0, 0, 0)", odom_boomerang_example},
       {"Boomerang Pure Pursuit\n\nGo to (0, 24, 45) on the way to (24, 24) then come back to (0, 0, 0)", odom_boomerang_injected_pure_pursuit_example},
       {"Measure Offsets\n\nThis will turn the robot a bunch of times and calculate your offsets for your tracking wheels.", measure_offsets},
-  });
+  }
+
+  
+);
 
   // Initialize chassis and auton selector
   chassis.initialize();
   ez::as::initialize();
   chassis.odom_theta_set(0_deg);  
   master.rumble(chassis.drive_imu_calibrated() ? "." : "---");
+
+  static pros::Task printLocTask(printLoc_f, "Print Location Task");
 }
 
 /**
@@ -190,11 +208,12 @@ void ez_screen_task() {
           ez::screen_print("Auton Time: " + util::to_string_with_precision(current_elapsed) + "s (Running)", 2);
         }
 
+        
         ez::screen_print("Right Dist: " + std::to_string(right_distance.get()) + " mm", 3);
         ez::screen_print("Left Dist:  " + std::to_string(left_distance.get()) + " mm", 4);
         ez::screen_print("Back Dist:  " + std::to_string(back_distance.get()) + " mm", 5);
         ez::screen_print("Front Dist: " + std::to_string(front_distance.get()) + " mm" , 6);
-
+      
         if (ez::as::page_blank_is_on(0)) {
           ez::screen_print("x: " + util::to_string_with_precision(chassis.odom_x_get()) +
                                "\ny: " + util::to_string_with_precision(chassis.odom_y_get()) +
