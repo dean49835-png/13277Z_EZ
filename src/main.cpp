@@ -8,7 +8,7 @@
 // Chassis constructor
 ez::Drive chassis(
     // These are your drive motors, the first motor is used for sensing!
-    {-19, -18},     // Left Chassis Ports (negative port will reverse it!)
+    {-10, -18},     // Left Chassis Ports (negative port will reverse it!)
     {12, 13},  // Right Chassis Ports (negative port will reverse it!)
 
     20,      // IMU Port
@@ -20,8 +20,14 @@ ez::Drive chassis(
 //  - you should get positive values on the encoders going FORWARD and RIGHT
 // - `2.0` is the wheel diameter
 // - `4.0` is the distance from the center of the wheel to the center of the robot
-ez::tracking_wheel horiz_tracker(-14, 2.0, -4.15);  // This tracking wheel is perpendicular to the drive wheels
-ez::tracking_wheel vert_tracker(15, 2.0, 0.01);   // This tracking wheel is parallel to the drive wheels
+// vert is parrelle to bot and horiz is perpen to bot
+
+
+
+ez::tracking_wheel horiz_tracker(-14, 2.03, -4.15);  // This tracking wheel is perpendicular to the drive wheels  2.03
+ez::tracking_wheel vert_tracker(15, 2.02, 0.01);    // This tracking wheel is parallel to the drive wheels r = 2    2.02
+
+
 
 pros::Distance back_distance(2);
 pros::Distance front_distance(9);
@@ -73,14 +79,15 @@ void initialize() {
 
   // Autonomous Selector using LLEMU
   ez::as::auton_selector.autons_add({
+      {"testing 3(the most reecent odom movement)", drive_and_turn},
+      {"color auton(with only pid) ", drive_example},
       {"Skills", turn_example},
-      {"PID tune", combining_movements},
       {"Testing1(its color auton but with coords)", wait_until_change_speed},  
       {"Testing2", motion_chaining}, 
-      {"color auton(with only pid) ", drive_example},
       {"non color auton", swing_example},   
-      {"do nothing", drive_and_turn},
+      {"PID tune", combining_movements},
 
+      
       {"Interference\n\nAfter driving forward, robot performs differently if interfered or not", interfered_example},
       {"Simple Odom\n\nThis is the same as the drive example, but it uses odom instead!", odom_drive_example},
       {"Pure Pursuit\n\nGo to (0, 30) and pass through (6, 10) on the way.  Come back to (0, 0)", odom_pure_pursuit_example},
@@ -88,7 +95,9 @@ void initialize() {
       {"Boomerang\n\nGo to (0, 24, 45) then come back to (0, 0, 0)", odom_boomerang_example},
       {"Boomerang Pure Pursuit\n\nGo to (0, 24, 45) on the way to (24, 24) then come back to (0, 0, 0)", odom_boomerang_injected_pure_pursuit_example},
       {"Measure Offsets\n\nThis will turn the robot a bunch of times and calculate your offsets for your tracking wheels.", measure_offsets},
-  }
+
+
+    }
 
   
 );
