@@ -2,8 +2,9 @@
 
 #include "EZ-Template/api.hpp"
 #include "api.h"
+#include "driftprofile.hpp"
 
-extern Drive chassis;
+extern DriftChassis chassis;
 
 // Your motors, sensors, etc. should go here.  Below are examples
 

@@ -849,6 +849,141 @@ void measure_offsets() {
   printf("Measured Offsets -> Front (horiz): %.3f (abs: %.3f) | Right (vert): %.3f (abs: %.3f)\n",
          f_offset, fabs(f_offset), r_offset, fabs(r_offset));
 }
+
+
 // . . .
 // Make your own autonomous functions here!
 // . . .
+void measure_distance_offsets() {
+  // Set WALL_DIST_IN to the distance from the front wall to the MIDDLE (tracking center) of your robot.
+  // 24.0 = middle of robot is directly over the 1st foam tile seam.
+  const double WALL_DIST_IN = 24.0;
+  const double TEST_ANGLE_DEG = 20.0;
+
+  chassis.odom_xyt_set(0_in, 0_in, 0_deg);
+  chassis.pid_targets_reset();
+  chassis.drive_sensor_reset();
+  chassis.drive_brake_set(MOTOR_BRAKE_HOLD);
+
+  auto avg_sensor_in = [](pros::Distance& s) -> double {
+    double sum = 0.0;
+    int valid = 0;
+    for (int i = 0; i < 15; ++i) {
+      int mm = s.get();
+      if (mm > 20 && mm < 2000) {
+        sum += mm / 25.4;
+        valid++;
+      }
+      pros::delay(15);
+    }
+    return (valid > 0) ? (sum / valid) : -1.0;
+  };
+
+  struct SensorCal {
+    const char* name;
+    pros::Distance* sensor;
+    double face_heading;
+    double lateral_sign;
+    double raw_in;
+    double offset;
+    double lateral;
+  };
+
+  SensorCal cals[4] = {
+      {"front", &front_distance,   0.0,  1.0, 0.0, 0.0, 0.0},
+      {"left",  &left_distance,   90.0,  1.0, 0.0, 0.0, 0.0},
+      {"back",  &back_distance,  180.0, -1.0, 0.0, 0.0, 0.0},
+      {"right", &right_distance, -90.0, -1.0, 0.0, 0.0, 0.0},
+  };
+
+  for (int i = 0; i < 4; ++i) {
+    // 1. Face the wall straight on to measure `offset`
+    chassis.pid_turn_set(cals[i].face_heading, 65, ez::shortest);
+    chassis.pid_wait();
+    pros::delay(250);
+
+    double d_straight = avg_sensor_in(*cals[i].sensor);
+    cals[i].raw_in = d_straight;
+    double true_wall_y = WALL_DIST_IN - chassis.odom_y_get();
+    if (d_straight > 0.0) {
+      cals[i].offset = true_wall_y - d_straight;
+    }
+
+    // 2. Turn +20 deg (CW) and read ACTUAL IMU angle
+    chassis.pid_turn_set(util::wrap_angle(cals[i].face_heading + TEST_ANGLE_DEG), 65, ez::shortest);
+    chassis.pid_wait();
+    pros::delay(250);
+    double d_cw = avg_sensor_in(*cals[i].sensor);
+    double y_cw = chassis.odom_y_get();
+    double a_cw = util::to_rad(std::fabs(util::wrap_angle(chassis.odom_theta_get() - cals[i].face_heading)));
+
+    // 3. Turn -20 deg (CCW) and read ACTUAL IMU angle
+    chassis.pid_turn_set(util::wrap_angle(cals[i].face_heading - TEST_ANGLE_DEG), 65, ez::shortest);
+    chassis.pid_wait();
+    pros::delay(250);
+    double d_ccw = avg_sensor_in(*cals[i].sensor);
+    double y_ccw = chassis.odom_y_get();
+    double a_ccw = util::to_rad(std::fabs(util::wrap_angle(chassis.odom_theta_get() - cals[i].face_heading)));
+
+    if (d_cw > 0.0 && d_ccw > 0.0 && a_cw > 0.05 && a_ccw > 0.05) {
+      double adj_cw = d_cw * std::cos(a_cw) + y_cw;
+      double adj_ccw = d_ccw * std::cos(a_ccw) + y_ccw;
+      cals[i].lateral = cals[i].lateral_sign * (adj_cw - adj_ccw) / (std::sin(a_cw) + std::sin(a_ccw));
+    }
+  }
+
+  chassis.pid_turn_set(0_deg, 65, ez::shortest);
+  chassis.pid_wait();
+
+  printf("\n=== Paste into dist_config in main.cpp ===\n");
+  for (int i = 0; i < 4; ++i) {
+    printf(".%-5s = {&%s_distance, %.2ff, %.2ff},  // sensor read %.2f in\n",
+           cals[i].name, cals[i].name, cals[i].offset, cals[i].lateral, cals[i].raw_in);
+  }
+}
+
+void test_ukf_localization() {
+  // 1. Face the +Y wall (0 deg) before starting
+  chassis.odom_theta_set(0_deg);
+
+  // 2. Lock initial X/Y from the field walls and start continuous EKF tracking
+  chassis.set_alignment(FIELD_CENTERED);
+  localizer.start_task();
+  localizer.update();
+  pros::delay(500);
+
+  ez::pose start = chassis.getPose();
+  printf("\n=== UKF SPIN TEST ===\n");
+  printf("Start (0 deg)  -> X: %.2f in | Y: %.2f in | Theta: %.2f deg\n", start.x, start.y, start.theta);
+
+  // 3. Turn to +20 deg and check drift
+  chassis.pid_turn_set(20_deg, 55, ez::shortest);
+  chassis.pid_wait();
+  pros::delay(500);
+  ez::pose cw = chassis.getPose();
+  printf("Turn (+20 deg) -> X: %.2f in | Y: %.2f in | Theta: %.2f deg\n", cw.x, cw.y, cw.theta);
+
+  // 4. Turn to -20 deg and check drift
+  chassis.pid_turn_set(-20_deg, 55, ez::shortest);
+  chassis.pid_wait();
+  pros::delay(500);
+  ez::pose ccw = chassis.getPose();
+  printf("Turn (-20 deg) -> X: %.2f in | Y: %.2f in | Theta: %.2f deg\n", ccw.x, ccw.y, ccw.theta);
+
+  // 5. Return to 0 deg and print summary
+  chassis.pid_turn_set(0_deg, 55, ez::shortest);
+  chassis.pid_wait();
+  pros::delay(500);
+  ez::pose end = chassis.getPose();
+  printf("End   (0 deg)  -> X: %.2f in | Y: %.2f in | Theta: %.2f deg\n", end.x, end.y, end.theta);
+
+  double max_dx = std::max({std::fabs(cw.x - start.x), std::fabs(ccw.x - start.x), std::fabs(end.x - start.x)});
+  double max_dy = std::max({std::fabs(cw.y - start.y), std::fabs(ccw.y - start.y), std::fabs(end.y - start.y)});
+  printf("Max Drift      -> dX: %.2f in | dY: %.2f in\n=====================\n", max_dx, max_dy);
+
+  // Print summary to V5 Brain screen as well
+  ez::screen_print("Start: " + util::to_string_with_precision(start.x) + ", " + util::to_string_with_precision(start.y), 3);
+  ez::screen_print("+20d:  " + util::to_string_with_precision(cw.x) + ", " + util::to_string_with_precision(cw.y), 4);
+  ez::screen_print("-20d:  " + util::to_string_with_precision(ccw.x) + ", " + util::to_string_with_precision(ccw.y), 5);
+  ez::screen_print("Drift: dX=" + util::to_string_with_precision(max_dx) + " dY=" + util::to_string_with_precision(max_dy), 6);
+}
