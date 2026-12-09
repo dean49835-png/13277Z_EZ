@@ -26,8 +26,8 @@ DriftChassis chassis(
 // - `4.0` is the distance from the center of the wheel to the center of the robot
 // vert is parrelle to bot and horiz is perpen to bot
 
-ez::tracking_wheel horiz_tracker(-14, 2.03, -4.15);  // This tracking wheel is perpendicular to the drive wheels  2.03
-ez::tracking_wheel vert_tracker(15, 2.02, 0.01);    // This tracking wheel is parallel to the drive wheels r = 2    2.02
+ez::tracking_wheel horiz_tracker(-14, 2.03, -4.59);
+ez::tracking_wheel vert_tracker(15, 2.02, 0.00);   // This tracking wheel is parallel to the drive wheels r = 2    2.02
 
 pros::Distance back_distance(2);
 pros::Distance front_distance(9);
@@ -35,10 +35,10 @@ pros::Distance right_distance(8);
 pros::Distance left_distance(7);
 
 KalmanFilter::CardinalDistanceConfig dist_config = {
-    .front = {&front_distance, 9.72f,  4.92f},
-    .back  = {&back_distance,  9.73f, -2.88f},
-    .left  = {&left_distance,  6.35f,  0.48f},
-    .right = {&right_distance, 6.12f, -0.38f},
+    .front = {&front_distance,  1.45f,  4.89f},
+    .back  = {&back_distance,   5.89f, -3.03f},
+    .left  = {&left_distance,   5.65f, -0.10f},
+    .right = {&right_distance,  4.79f, -0.99f},
     .field_width = 144.0f,
     .field_length = 144.0f,
     .max_angle_deg = 50.0f,
@@ -46,6 +46,7 @@ KalmanFilter::CardinalDistanceConfig dist_config = {
     .kidnap_threshold = 4.0f,
     .correction_blend = 0.15f
 };
+
 
 KalmanFilter::Localization localizer(&chassis, dist_config);
 
@@ -94,14 +95,16 @@ void initialize() {
 
   // Autonomous Selector using LLEMU
   ez::as::auton_selector.autons_add({
-      {"ufk localization testing", test_ukf_localization},
-      {"testing 3(the most reecent odom movement)", drive_and_turn},
-      {"color auton(with only pid) ", drive_example},
-      {"Skills", turn_example},
+      {"non color auton", swing_example},  
+      {"Color auton(with only pid) ", drive_example},
       {"Testing1(its color auton but with coords)", wait_until_change_speed},  
-      {"Testing2", motion_chaining}, 
-      {"non color auton", swing_example},   
       {"PID tune", combining_movements},
+      {"Testing 3(the most reecent odom movement)", odom_angular_movement_color_teamwork},
+      {"dist offset measure",  measure_distance_offsets},
+      {"Ufk localization testing", test_ukf_localization},
+      {"Measure Offsets\n\nThis will turn the robot a bunch of times and calculate your offsets for your tracking wheels.", measure_offsets},
+      {"Skills", turn_example},
+      {"Testing2", motion_chaining},  
 
       
       {"Interference\n\nAfter driving forward, robot performs differently if interfered or not", interfered_example},
@@ -110,7 +113,6 @@ void initialize() {
       {"Pure Pursuit Wait Until\n\nGo to (24, 24) but start running an intake once the robot passes (12, 24)", odom_pure_pursuit_wait_until_example},
       {"Boomerang\n\nGo to (0, 24, 45) then come back to (0, 0, 0)", odom_boomerang_example},
       {"Boomerang Pure Pursuit\n\nGo to (0, 24, 45) on the way to (24, 24) then come back to (0, 0, 0)", odom_boomerang_injected_pure_pursuit_example},
-      {"Measure Offsets\n\nThis will turn the robot a bunch of times and calculate your offsets for your tracking wheels.", measure_offsets},
 
 
     }
@@ -246,12 +248,13 @@ void ez_screen_task() {
           ez::screen_print("Auton Time: " + util::to_string_with_precision(current_elapsed) + "s (Running)", 2);
         }
 
-        
+        /** 
         ez::screen_print("Right Dist: " + std::to_string(right_distance.get()) + " mm", 3);
         ez::screen_print("Left Dist:  " + std::to_string(left_distance.get()) + " mm", 4);
         ez::screen_print("Back Dist:  " + std::to_string(back_distance.get()) + " mm", 5);
         ez::screen_print("Front Dist: " + std::to_string(front_distance.get()) + " mm" , 6);
-      
+        */
+
         if (ez::as::page_blank_is_on(0)) {
           ez::screen_print("x: " + util::to_string_with_precision(chassis.odom_x_get()) +
                                "\ny: " + util::to_string_with_precision(chassis.odom_y_get()) +
@@ -327,7 +330,7 @@ void ez_template_extras() {
  */
  
 bool t = false;
-bool clawCheck = false;
+bool p = false;
 
 void opcontrol() {
   // This is preference to what you like to drive on
@@ -382,16 +385,16 @@ void opcontrol() {
 
     if(master.get_digital_new_press(DIGITAL_L1) || master.get_digital_new_press(DIGITAL_L2))
     {
-      claw = !clawCheck;
+      p = !p;
     }
-    if(clawCheck)
+    if(p)
     {
       claw.set(true); 
     }
     else
     {
       claw.set(false); 
-    }
+    }  
 
     if (master.get_digital(DIGITAL_R1) )          //pull up
     {
