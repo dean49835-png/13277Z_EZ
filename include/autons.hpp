@@ -2,13 +2,12 @@
 
 void default_constants();
 
-void drive_example();
-void turn_example();
-void odom_angular_movement_color_teamwork();
-void wait_until_change_speed();
-void swing_example();
-void motion_chaining();
-void combining_movements();
+void color_teamwork_PID_ONLY();
+void Skills();
+void ukf_noncolor();
+void odom_color_teamwork();
+void non_color_odom_one_pin();
+void color_odom_less_route();
 void interfered_example();
 void odom_drive_example();
 void odom_pure_pursuit_example();
@@ -18,3 +17,4 @@ void odom_boomerang_injected_pure_pursuit_example();
 void measure_offsets();
 void measure_distance_offsets();
 void test_ukf_localization();
+void non_color_odom_2pin();

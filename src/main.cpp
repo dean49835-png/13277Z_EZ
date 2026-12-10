@@ -95,25 +95,27 @@ void initialize() {
 
   // Autonomous Selector using LLEMU
   ez::as::auton_selector.autons_add({
-      {"non color auton", swing_example},  
-      {"Color auton(with only pid) ", drive_example},
-      {"Testing1(its color auton but with coords)", wait_until_change_speed},  
-      {"PID tune", combining_movements},
-      {"Testing 3(the most reecent odom movement)", odom_angular_movement_color_teamwork},
-      {"dist offset measure",  measure_distance_offsets},
-      {"Ufk localization testing", test_ukf_localization},
-      {"Measure Offsets\n\nThis will turn the robot a bunch of times and calculate your offsets for your tracking wheels.", measure_offsets},
-      {"Skills", turn_example},
-      {"Testing2", motion_chaining},  
+      {"Skills", Skills},                                                                                         
+      {"non color odom 2 pin", non_color_odom_2pin},                                  //good(should test more)    
+      {"color auton only pid ", color_teamwork_PID_ONLY},                             //works but not the best    
+      {"non color odom one pin", non_color_odom_one_pin},                             //good                      
+
+      {"DOES NOT WORK color auton odom", odom_color_teamwork},                        //doest work                
+      {"DOES NOT WORK color odom less route", color_odom_less_route},                 //doesnt work(house's)      
+      {"DOES NOT WORK ukf noncolor", ukf_noncolor},
+
 
       
-      {"Interference\n\nAfter driving forward, robot performs differently if interfered or not", interfered_example},
       {"Simple Odom\n\nThis is the same as the drive example, but it uses odom instead!", odom_drive_example},
       {"Pure Pursuit\n\nGo to (0, 30) and pass through (6, 10) on the way.  Come back to (0, 0)", odom_pure_pursuit_example},
       {"Pure Pursuit Wait Until\n\nGo to (24, 24) but start running an intake once the robot passes (12, 24)", odom_pure_pursuit_wait_until_example},
       {"Boomerang\n\nGo to (0, 24, 45) then come back to (0, 0, 0)", odom_boomerang_example},
       {"Boomerang Pure Pursuit\n\nGo to (0, 24, 45) on the way to (24, 24) then come back to (0, 0, 0)", odom_boomerang_injected_pure_pursuit_example},
-
+      
+      {"turn tune", interfered_example},
+      {"dist offset measure",  measure_distance_offsets},
+      {"Ufk localization testing", test_ukf_localization},
+      {"Measure Offsets\n\nThis will turn the robot a bunch of times and calculate your offsets for your tracking wheels.", measure_offsets},
 
     }
 
@@ -248,12 +250,12 @@ void ez_screen_task() {
           ez::screen_print("Auton Time: " + util::to_string_with_precision(current_elapsed) + "s (Running)", 2);
         }
 
-        /** 
-        ez::screen_print("Right Dist: " + std::to_string(right_distance.get()) + " mm", 3);
-        ez::screen_print("Left Dist:  " + std::to_string(left_distance.get()) + " mm", 4);
-        ez::screen_print("Back Dist:  " + std::to_string(back_distance.get()) + " mm", 5);
-        ez::screen_print("Front Dist: " + std::to_string(front_distance.get()) + " mm" , 6);
-        */
+         
+        //ez::screen_print("Right Dist: " + std::to_string(right_distance.get()) + " mm", 3);
+        //ez::screen_print("Left Dist:  " + std::to_string(left_distance.get()) + " mm", 4);
+        //ez::screen_print("Back Dist:  " + std::to_string(back_distance.get()) + " mm", 5);
+        //ez::screen_print("Front Dist: " + std::to_string(front_distance.get()) + " mm" , 6);
+        
 
         if (ez::as::page_blank_is_on(0)) {
           ez::screen_print("x: " + util::to_string_with_precision(chassis.odom_x_get()) +
@@ -368,7 +370,6 @@ void opcontrol() {
     /**
 - 
      */
-    
 
     if(master.get_digital_new_press(DIGITAL_X))
     {

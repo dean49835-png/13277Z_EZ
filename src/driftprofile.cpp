@@ -1,5 +1,5 @@
 #include "driftprofile.hpp"
-//#include "adaptivePP.hpp"
+#include "adaptivePP.hpp"
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -13,7 +13,7 @@ constexpr float DEG_TO_RAD = static_cast<float>(M_PI) / 180.0f;
 constexpr float NOMINAL_DT_MS = 10.0f;
 
 struct PoseF {
-    float x;
+    float x;    
     float y;
     float theta;
 };
@@ -3083,22 +3083,6 @@ void DriftChassis::ez_follow_path_all(std::initializer_list<const char*> files, 
 void DriftChassis::pid_wait()
 {
     ez::Drive::pid_wait();
-}
-
-void DriftChassis::pid_wait_quick()
-{
-    ez::Drive::pid_wait_quick();
-}
-
-void DriftChassis::pid_wait_quick_chain()
-{
-    ez::Drive::pid_wait_quick_chain();
-}
-
-/** 
-void DriftChassis::pid_wait()
-{
-    ez::Drive::pid_wait();
     adaptivePP.on_motion_end();
 }
 
@@ -3113,4 +3097,3 @@ void DriftChassis::pid_wait_quick_chain()
     ez::Drive::pid_wait_quick_chain();
     adaptivePP.on_motion_end();
 }
-    */

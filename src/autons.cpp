@@ -5,7 +5,7 @@ const int TURN_SPEED = 110;
 const int SWING_SPEED = 95;
 
 const int ds = 120;
-const int ts = 120;
+const int ts = 110;
 
 // Extends (target_x, target_y) by `extra_in` inches along the direction from (from_x, from_y)
 ez::pose extend_point(double from_x, double from_y, double target_x, double target_y, double extra_in) 
@@ -95,7 +95,8 @@ void move_cascade_timed(int speed, uint32_t duration_ms)
 }
 
 // Configures default PID constants, exit conditions, slew rates, and odometry parameters
-void default_constants() {
+void default_constants() 
+{
   chassis.drive_width_set(10.75_in);
 
   chassis.pid_drive_constants_forward_set(12.0, 0.0, 72.0);
@@ -133,137 +134,169 @@ void default_constants() {
   chassis.pid_odom_behavior_set(ez::shortest);
 }
 
-void combining_movements() 
+void non_color_odom_2pin()    //non color odom
 {
-  chassis.set_alignment(FIELD_CENTERED);
-  pros::delay(20);
-  chassis.pid_wait();
-}
-
-// Colored teamwork autonomous routine using field-centered UKF odometry
-void odom_angular_movement_color_teamwork() {
+  chassis.odom_pose_set({0_in, 0_in, 0_deg});
   chassis.pid_targets_reset();
   chassis.drive_sensor_reset();
 
   claw.set(false);
 
   chassis.drive_mode_set(ez::DISABLE);
-  chassis.drive_set(-40, -40);
+  chassis.drive_set(-25, -25);
 
   toggler.tare_position();
-  toggler.move_relative(1275, 127);
-  uint32_t start = pros::millis();
-  while (toggler.get_position() < 1200 && (pros::millis() - start) < 1250) {
+  uint32_t toggleTime = pros::millis();
+  const uint32_t TimeCeilToggle = 1250; 
+
+  toggler.move_relative(1275, 127); 
+  while (toggler.get_position() < 1000)
+  {
+    if (pros::millis() - toggleTime > TimeCeilToggle) 
+    {
+      break; 
+    }
     pros::delay(10);
   }
   toggler.move(0);
+
   chassis.drive_set(0, 0);
 
   move_cascade_timed(127, 300);
-  chassis.pid_drive_set(5.0_in, 100, false);
+  chassis.pid_odom_set(16_in, ds);
   chassis.pid_wait();
 
-  /** 
-  chassis.set_alignment(FIELD_CENTERED);
-  pros::delay(20);
-  chassis.pid_wait_quick();
-
-  chassis.pid_odom_set({{16_in, -54_in}, fwd, ds});
+  chassis.pid_turn_set(-90_deg, ts, ccw);
   chassis.pid_wait();
 
-  /** 
-  chassis.pid_turn_set(90_deg, ts, cw);
-  chassis.pid_wait();
-
-  chassis.pid_odom_set({{15.74_in, -45.87_in}, fwd, ds});
+  chassis.pid_odom_set(8_in, ds);
   chassis.pid_wait();
 
   move_cascade_timed(-90, 300);
   claw.set(true);
-  move_cascade_timed(-90, 100);
+  move_cascade_timed(-90, 200);
 
-  chassis.pid_odom_set({{0.74_in, -45.87_in}, rev, ds});
+  /** 
+  double x = front_distance.get() * 0.0393701;
+  double y = left_distance.get() * 0.0393701;
+  chassis.odom_pose_set({(chassis.odom_x_get() - x ) * 1_in, (chassis.odom_y_get() - y)*1_in, 0_deg});
+  */
+  
+  chassis.pid_odom_set(-15_in, ds);
   chassis.pid_wait();
 
-  chassis.pid_turn_set(45_deg, ts, ccw);
+  chassis.pid_turn_set(-45_deg, ts, cw);
   chassis.pid_wait();
 
-  const double g1_x = 18.06;
-  const double g1_y = -28.55;
-  chassis.pid_odom_set({{g1_x * 1_in, g1_y * 1_in}, fwd, 40});
-  uint32_t g1_start = pros::millis();
-  while (chassis.drive_mode_get() != ez::DISABLE && (pros::millis() - g1_start) < 2500) {
-    ez::pose p = chassis.getPose();
-    if (std::hypot(g1_x - p.x, g1_y - p.y) <= 2.2) {
-      break;
-    }
-    pros::delay(10);
-  }
+  chassis.pid_odom_set(17_in, ds);
+  chassis.pid_wait();
+
+  chassis.pid_odom_set(8_in, 40);
+  pros::delay(1000);
   claw.set(false);
   chassis.pid_wait();
 
-  move_cascade_timed(127, 480);
-  chassis.pid_odom_set({{24.14_in, -22.47_in}, fwd, ds});
+  move_cascade_timed(127, 600);
   chassis.pid_wait();
 
-  chassis.pid_turn_set(180_deg, ts, cw);
+  chassis.pid_turn_set(115_deg, ts, cw);
+  chassis.pid_wait_quick();
+
+  chassis.pid_odom_set(37_in, ds);
   chassis.pid_wait();
 
-  chassis.pid_odom_set({{24.14_in, -37.97_in}, fwd, ds});
-  chassis.pid_wait();
-
-  move_cascade_timed(-90, 400);
+  move_cascade_timed(-90, 250);
   claw.set(true);
-
-  chassis.pid_odom_set({{24.14_in, -20.97_in}, rev, ds});         //-20.97
-  chassis.pid_wait();
-
-  chassis.pid_turn_set(135_deg, ts, ccw);
-  chassis.pid_wait();
-
-  const double g2_x = 41.46;
-  const double g2_y = -40.29;
-  chassis.pid_odom_set({{g2_x * 1_in, g2_y * 1_in}, fwd, 40});
-  uint32_t g2_start = pros::millis();
-  while (chassis.drive_mode_get() != ez::DISABLE && (pros::millis() - g2_start) < 2500) {
-    ez::pose p = chassis.getPose();
-    if (std::hypot(g2_x - p.x, g2_y - p.y) <= 2.2) {
-      break;
-    }
-    pros::delay(10);
-  }
-  claw.set(false);
-  chassis.pid_wait();
-
-  move_cascade_timed(127, 650);
-  chassis.pid_odom_set({{48.18_in, -47.01_in}, fwd, ds});
-  chassis.pid_wait();
-
-  chassis.pid_turn_set(-90_deg, ts, cw);
-  chassis.pid_wait();
-
-  chassis.pid_odom_set({{31.18_in, -47.01_in}, fwd, ds});
-  chassis.pid_wait();
-
+  chassis.pid_odom_set(-10_in,ds);
   move_cascade_timed(-90, 150);
-  claw.set(true);
-
-  ez::pose goal = extend_point(31.18, -47.01, 61.18, -47.01, -2.0);
-  chassis.pid_odom_set({{goal.x * 1_in, goal.y * 1_in}, rev, ds});
-  move_cascade_timed(-90, 400);
   chassis.pid_wait();
   /**
    * 
    */
+  
+}
+
+// Colored teamwork autonomous routine using field-centered UKF odometry
+void ukf_noncolor() 
+{
+  chassis.set_alignment(CUSTOM_POSITION);
+  chassis.odom_pose_set({0_in, 0_in, 0_deg});
+  chassis.pid_targets_reset();
+  chassis.drive_sensor_reset();
+
+  claw.set(false);
+  chassis.drive_mode_set(ez::DISABLE);
+  chassis.drive_set(-25, -25);
+  toggler.tare_position();
+  uint32_t toggleTime = pros::millis();
+  const uint32_t TimeCeilToggle = 1250; 
+  toggler.move_relative(1275, 127); 
+  while (toggler.get_position() < 1000)
+  {
+    if (pros::millis() - toggleTime > TimeCeilToggle) 
+    {
+      break; 
+    }
+    pros::delay(10);
+  }
+  toggler.move(0);
+  chassis.drive_set(0, 0);
+  move_cascade_timed(127, 300);
+  chassis.pid_drive_set(10_in, ds, true);
+  chassis.pid_wait();
+  chassis.set_alignment(FIELD_CENTERED); 
+  chassis.pid_wait_quick();
+  chassis.pid_odom_set({{-9_in, -49.57_in}, fwd, ds}, true);
+  chassis.pid_wait();
+
+  chassis.pid_turn_set(-90_deg, ts, ccw);
+  chassis.pid_wait();
+
+  chassis.pid_odom_set({{-16.74_in, -49.57_in}, fwd, ds}, true);
+  chassis.pid_wait();
+
+  move_cascade_timed(-90, 300);
+  claw.set(true);
+
+  chassis.pid_odom_set({{-2_in, -48_in}, rev, ds}, true);
+  chassis.pid_wait();
+
+  chassis.pid_turn_set(-45_deg, ts, cw);
+  chassis.pid_wait();
+
+  chassis.pid_odom_set({{-17.61_in, -34.22_in}, fwd, ds}, true);
+  chassis.pid_wait();
+
+  chassis.pid_odom_set({{-19.61_in, -32.55_in}, fwd, 40}, true);
+  chassis.pid_wait();
+
+  claw.set(false);
+  chassis.pid_wait();
+
+  chassis.pid_turn_set(115_deg, ds, cw);
+  chassis.pid_wait();
+
+
+  
+
+
+  /** 
+  chassis.pid_wait();
+  chassis.pid_odom_set({{-9_in, -47_in}, fwd, ds}, true);
+
+  
+/**
+ * 
+ */
+  
 }
 
 // Colored 15-second autonomous routine using PID-only movements
-void drive_example() 
+void color_teamwork_PID_ONLY() 
 {
   chassis.odom_pose_set({0_in, 0_in, 0_deg});
   chassis.pid_targets_reset();
   chassis.drive_sensor_reset();
-  chassis.pid_targets_reset();
 
   claw.set(false);
 
@@ -357,104 +390,213 @@ void drive_example()
 }
 
 // Skills autonomous routine
-void turn_example()
+void Skills()
 {
-
-}
-
-// Testing1 odometry movement routine
-void wait_until_change_speed()
-{  
-chassis.odom_pose_set({0_in, 0_in, 0_deg});
+  chassis.odom_pose_set({0_in, 0_in, 0_deg});
   chassis.pid_targets_reset();
   chassis.drive_sensor_reset();
 
   claw.set(false);
 
-  // Deploy toggler while seating/backing slightly
   chassis.drive_mode_set(ez::DISABLE);
   chassis.drive_set(-25, -25);
 
   toggler.tare_position();
-  uint32_t toggle_start = pros::millis();
-  const uint32_t TOGGLE_TIMEOUT_MS = 1250;
-  toggler.move_relative(1275, 127);
-  while (toggler.get_position() < 1000 && (pros::millis() - toggle_start) < TOGGLE_TIMEOUT_MS) {
+  uint32_t toggleTime = pros::millis();
+  const uint32_t TimeCeilToggle = 1250; 
+
+  toggler.move_relative(1275, 127); 
+  while (toggler.get_position() < 1000)
+   {
+    if (pros::millis() - toggleTime > TimeCeilToggle) 
+    {
+      break; 
+    }
     pros::delay(10);
   }
   toggler.move(0);
+
   chassis.drive_set(0, 0);
 
-  // Leg 1: odom move to (0, 16.4), then turn 90 deg & grab pin 1 at (8.5, 16.4)
-  move_cascade_timed(127, 250);
-  chassis.pid_odom_set({{0_in, 16.4_in}, fwd, ds}, false);
+  move_cascade_timed(127,300);
+  chassis.pid_drive_set(16.4_in, ds, true);
+  chassis.pid_wait();
 
   chassis.pid_turn_set(90_deg, ts, cw);
   chassis.pid_wait();
 
-  chassis.pid_odom_set({{8.5_in, 16.4_in}, fwd, ds}, false);
-  move_cascade_timed(-90, 250);
-  claw.set(true);
-  move_cascade_timed(-90, 80);
+  chassis.pid_drive_set(8.5_in, ds, true);
+  chassis.pid_wait();
 
-  // Pull back to (-6.5, 16.4), turn 45 deg, and odom-drive to first score (~10.5, 33.6)
-  chassis.pid_odom_set({{-6.5_in, 16.4_in}, rev, ds}, false);
+  move_cascade_timed(-90,300);
+  claw.set(true);
+  move_cascade_timed(-90,100);
+  chassis.pid_drive_set(-15_in, ds, true);
+  chassis.pid_wait();
+
   chassis.pid_turn_set(45_deg, ts, ccw);
   chassis.pid_wait();
 
-  chassis.pid_odom_set({{10.5_in, 33.6_in}, fwd, 75}, true);
-  while (chassis.drive_mode_get() != ez::DISABLE) {
-    ez::pose p = chassis.odom_pose_get();
-    if (std::hypot(10.5 - p.x, 33.6 - p.y) <= 2.5) break;
-    pros::delay(10);
-  }
+  chassis.pid_drive_set(24.5_in, 40, true);
+  pros::delay(1900);
   claw.set(false);
   chassis.pid_wait();
 
-  // Advance to (16.5, 39.5), turn 180 deg, and odom-drive to pin 2 at (16.5, 25.0)
-  move_cascade_timed(127, 350);
-  chassis.pid_odom_set({{16.5_in, 39.5_in}, fwd, ds}, false);
+  move_cascade_timed(127,500);
+  chassis.pid_drive_set(8.6_in, ds, true);
+  chassis.pid_wait();
+
   chassis.pid_turn_set(180_deg, ts, cw);
   chassis.pid_wait();
 
-  chassis.pid_odom_set({{16.5_in, 25.0_in}, fwd, ds}, false);
-  move_cascade_timed(-90, 220);
-  claw.set(true);
+  chassis.pid_drive_set(15.5_in, ds, true);
+  chassis.pid_wait();
 
-  // Reverse back to (16.5, 40.2), turn 135 deg, and odom-drive to second score (~35.0, 22.0)
-  chassis.pid_odom_set({{16.5_in, 40.2_in}, rev, ds}, true);
-  move_cascade_timed(-90, 120);
+  move_cascade_timed(-90,250);
+  claw.set(true);
+  chassis.pid_drive_set(-15.5_in, ds, true);
+  move_cascade_timed(-90,150);
   chassis.pid_wait();
 
   chassis.pid_turn_set(135_deg, ts, ccw);
   chassis.pid_wait();
-
-  chassis.pid_odom_set({{35.0_in, 22.0_in}, fwd, 75}, true);
-  while (chassis.drive_mode_get() != ez::DISABLE) {
-    ez::pose p = chassis.odom_pose_get();
-    if (std::hypot(35.0 - p.x, 22.0 - p.y) <= 2.5) break;
-    pros::delay(10);
-  }
+  
+  chassis.pid_drive_set(25.5_in, 40, true);
+  pros::delay(1900);
   claw.set(false);
   chassis.pid_wait();
 
-  // Advance to (41.6, 15.3), turn -90 deg (270 deg), grab pin 3 at (26.2, 15.3), and reverse to (56.2, 15.3)
-  move_cascade_timed(127, 450);
-  chassis.pid_odom_set({{41.6_in, 15.3_in}, fwd, ds}, false);
+  move_cascade_timed(127,700);
+  chassis.pid_drive_set(9.5_in, ds, true);
+  chassis.pid_wait();
+
   chassis.pid_turn_set(-90_deg, ts, cw);
   chassis.pid_wait();
 
-  chassis.pid_odom_set({{26.2_in, 15.3_in}, fwd, ds}, false);
-  move_cascade_timed(-90, 140);
-  claw.set(true);
+  chassis.pid_drive_set(16_in, ds, true);
+  chassis.pid_wait();
 
-  chassis.pid_odom_set({{56.2_in, 15.3_in}, rev, ds}, true);
+  move_cascade_timed(-70,170);
+  claw.set(true);
+  chassis.pid_drive_set(-10_in, ds, true);
+  move_cascade_timed(-90, 400);
+  chassis.pid_wait();
+
+  chassis.pid_turn_set(-225_deg, ts, cw);
+  chassis.pid_wait();
+
+  chassis.pid_drive_set(-55_in, ds, true);
+  chassis.pid_wait();
+
+
+  cascade1.set_brake_mode(pros::E_MOTOR_BRAKE_COAST);
+  cascade2.set_brake_mode(pros::E_MOTOR_BRAKE_COAST);
+  cascade3.set_brake_mode(pros::E_MOTOR_BRAKE_COAST);
+  chassis.pid_wait();
+
+
+}
+
+// Testing1 odometry movement routine
+void odom_color_teamwork()
+ {
+  chassis.odom_pose_set({0_in, 0_in, 0_deg});
+  chassis.pid_targets_reset();
+  chassis.drive_sensor_reset();
+
+  claw.set(false);
+
+  chassis.drive_mode_set(ez::DISABLE);
+  chassis.drive_set(-25, -25);
+
+  toggler.tare_position();
+  uint32_t toggleTime = pros::millis();
+  const uint32_t TimeCeilToggle = 1250; 
+
+  toggler.move_relative(1275, 127); 
+  while (toggler.get_position() < 1000)
+  {
+    if (pros::millis() - toggleTime > TimeCeilToggle) 
+    {
+      break; 
+    }
+    pros::delay(10);
+  }
+  toggler.move(0);
+
+  chassis.drive_set(0, 0);
+
+  move_cascade_timed(127, 300);
+  chassis.pid_odom_set(16.4_in, ds, true);
+  chassis.pid_wait();
+
+  chassis.pid_turn_set(90_deg, ts, cw);
+  chassis.pid_wait();
+
+  chassis.pid_odom_set(8.5_in, ds, true);
+  chassis.pid_wait();
+
   move_cascade_timed(-90, 300);
+  claw.set(true);
+  move_cascade_timed(-90, 100);
+  chassis.pid_odom_set(-15_in, ds, true);
+  chassis.pid_wait();
+
+  chassis.pid_turn_set(45_deg, ts, ccw);
+  chassis.pid_wait();
+
+  chassis.pid_odom_set(24.5_in, 40, true);
+  pros::delay(1900);
+  claw.set(false);
+  chassis.pid_wait();
+
+  move_cascade_timed(127, 500);
+  chassis.pid_odom_set(8.6_in, ds, true);
+  chassis.pid_wait();
+
+  chassis.pid_turn_set(180_deg, ts, cw);
+  chassis.pid_wait();
+
+  chassis.pid_odom_set(15.5_in, ds, true);
+  chassis.pid_wait();
+
+  move_cascade_timed(-90, 250);
+  claw.set(true);
+  chassis.pid_odom_set(-15.5_in, ds, true);
+  move_cascade_timed(-90, 150);
+  chassis.pid_wait();
+
+  chassis.pid_turn_set(135_deg, ts, ccw);
+  chassis.pid_wait();
+  
+  chassis.pid_odom_set(25.5_in, 40, true);
+  pros::delay(1900);
+  claw.set(false);
+  chassis.pid_wait();
+
+  move_cascade_timed(127, 700);
+  chassis.pid_odom_set(9.5_in, ds, true);
+  chassis.pid_wait();
+
+  chassis.pid_turn_set(-90_deg, ts, cw);
+  chassis.pid_wait();
+
+  chassis.pid_odom_set(16_in, ds, true);
+  chassis.pid_wait();
+
+  move_cascade_timed(-70, 170);
+  claw.set(true);
+  chassis.pid_odom_set(-30_in, ds, true);
+  move_cascade_timed(-90, 400);
+  chassis.pid_wait();
+  cascade1.set_brake_mode(pros::E_MOTOR_BRAKE_COAST);
+  cascade2.set_brake_mode(pros::E_MOTOR_BRAKE_COAST);
+  cascade3.set_brake_mode(pros::E_MOTOR_BRAKE_COAST);
   chassis.pid_wait();
 }
 
 // Non-color autonomous routine
-void swing_example()
+void non_color_odom_one_pin()
 {                                                                      
   chassis.odom_pose_set({0_in, 0_in, 0_deg});
   chassis.pid_targets_reset();
@@ -496,6 +638,7 @@ void swing_example()
   chassis.pid_turn_set(0_deg, ts, cw);
   chassis.pid_wait();
 
+  /** 
   chassis.pid_odom_set({{7.64_in, 30.84_in}, fwd, 40});
   pros::delay(1400);
   claw.set(false);
@@ -521,23 +664,25 @@ void swing_example()
 
   chassis.pid_turn_set(0_deg, 127, cw);
   chassis.pid_wait();
-
-  chassis.pid_odom_set({{12_in, 0_in}, rev, ds});
+  */
+  chassis.pid_odom_set({{7.64_in, 0_in}, rev, ds});
   cascade1.set_brake_mode(pros::E_MOTOR_BRAKE_COAST);
   cascade2.set_brake_mode(pros::E_MOTOR_BRAKE_COAST);
   cascade3.set_brake_mode(pros::E_MOTOR_BRAKE_COAST);
   chassis.pid_wait();
 }
 
-// Testing2 motion chaining routine
-void motion_chaining()
+// color odom school field pid only
+void color_odom_less_route()            
 {
   chassis.odom_pose_set({0_in, 0_in, 0_deg});
   chassis.pid_targets_reset();
   chassis.drive_sensor_reset();
-  chassis.pid_targets_reset();
 
   claw.set(false);
+
+  chassis.drive_mode_set(ez::DISABLE);
+  chassis.drive_set(-25, -25);
 
   toggler.tare_position();
   uint32_t toggleTime = pros::millis();
@@ -553,10 +698,84 @@ void motion_chaining()
     pros::delay(10);
   }
   toggler.move(0);
+
+  chassis.drive_set(0, 0);
+
   move_cascade_timed(127,300);
+  chassis.pid_drive_set(17_in, ds, true);
+  chassis.pid_wait();
+
+  chassis.pid_turn_set(90_deg, ts, cw);
+  chassis.pid_wait();
+
+  chassis.pid_drive_set(9_in, ds, true);
+  chassis.pid_wait();
+
+  move_cascade_timed(-90,300);
+  claw.set(true);
+  move_cascade_timed(-90,100);
+  chassis.pid_drive_set(-17_in, ds, true);
+  chassis.pid_wait();
+
+  chassis.pid_turn_set(45_deg, ts, ccw);
+  chassis.pid_wait();
+
+  chassis.pid_drive_set(18_in, ds, true);                             //24.5
+  chassis.pid_wait();
+  chassis.pid_drive_set(9.5_in, 40, true);
+  pros::delay(1000);
+  claw.set(false);
+  chassis.pid_wait();
+
+  move_cascade_timed(127,500);
+  chassis.pid_drive_set(11_in, ds, true);
+  chassis.pid_wait();
+
+  chassis.pid_turn_set(180_deg, ts, cw);
+  chassis.pid_wait();
+
+  chassis.pid_drive_set(17_in, ds, true);
+  chassis.pid_wait();
+
+  move_cascade_timed(-90,250);
+  claw.set(true);
+  chassis.pid_drive_set(-16_in, ds, true);
+  move_cascade_timed(-90,150);
+  chassis.pid_wait();
+
+  /** 
+  chassis.pid_turn_set(135_deg, ts, ccw);
+  chassis.pid_wait();
   
-  chassis.pid_odom_set({{0_in, 16.4_in}, fwd, ds});
-  chassis.pid_wait(); 
+  chassis.pid_drive_set(18_in, ds, true);                             //24.5
+  chassis.pid_wait_quick_chain();
+  chassis.pid_drive_set(9_in, 50, true);
+  pros::delay(1000);
+  claw.set(false);
+  chassis.pid_wait();
+
+  move_cascade_timed(127,700);
+  chassis.pid_drive_set(9.5_in, ds, true);
+  chassis.pid_wait();
+
+  chassis.pid_turn_set(-90_deg, ts, cw);
+  chassis.pid_wait();
+
+  chassis.pid_drive_set(16_in, ds, true);
+  chassis.pid_wait();
+
+  move_cascade_timed(-70,170);
+  claw.set(true);
+  chassis.pid_drive_set(-30_in, ds, true);
+  move_cascade_timed(-90, 400);
+  chassis.pid_wait();
+  cascade1.set_brake_mode(pros::E_MOTOR_BRAKE_COAST);
+  cascade2.set_brake_mode(pros::E_MOTOR_BRAKE_COAST);
+  cascade3.set_brake_mode(pros::E_MOTOR_BRAKE_COAST);
+  chassis.pid_wait();
+  /**
+   * 
+   */
 }
 
 // Attempts to drive backward to recover from interference
@@ -577,17 +796,19 @@ void tug(int attempts) {
   }
 }
 
-// Drives forward and turns 90 degrees, or attempts to drive backward if interfered
-void interfered_example() {
-  chassis.pid_drive_set(24_in, DRIVE_SPEED, true);
+void interfered_example()
+ {
+  chassis.odom_pose_set({0_in, 0_in, 0_deg});
+  chassis.pid_targets_reset();
+  chassis.drive_sensor_reset();
+
+  chassis.pid_turn_set(90_deg, ts, cw);
   chassis.pid_wait();
-
-  if (chassis.interfered) {
-    tug(3);
-    return;
-  }
-
-  chassis.pid_turn_set(90_deg, TURN_SPEED);
+  chassis.pid_turn_set(180_deg, ts, cw);
+  chassis.pid_wait();
+  chassis.pid_turn_set(270_deg, ts, cw);
+  chassis.pid_wait();
+  chassis.pid_turn_set(0_deg, ts, cw);
   chassis.pid_wait();
 }
 
