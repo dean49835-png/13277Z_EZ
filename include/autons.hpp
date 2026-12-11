@@ -18,3 +18,6 @@ void measure_offsets();
 void measure_distance_offsets();
 void test_ukf_localization();
 void non_color_odom_2pin();
+void Skills_precise_grab();
+void noncolor_odom_precise_grab();
+void color_15_sec_auton_precise_grab();

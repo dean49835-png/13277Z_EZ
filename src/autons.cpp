@@ -4,8 +4,8 @@ const int DRIVE_SPEED = 115;
 const int TURN_SPEED = 110;
 const int SWING_SPEED = 95;
 
-const int ds = 120;
-const int ts = 110;
+const int ds = 100;             //120
+const int ts = 90;              //110
 
 // Extends (target_x, target_y) by `extra_in` inches along the direction from (from_x, from_y)
 ez::pose extend_point(double from_x, double from_y, double target_x, double target_y, double extra_in) 
@@ -101,7 +101,7 @@ void default_constants()
 
   chassis.pid_drive_constants_forward_set(12.0, 0.0, 72.0);
   chassis.pid_drive_constants_backward_set(11.0, 0.0, 74.0);
-  chassis.pid_heading_constants_set(8.8, 0.0, 52.0);
+  chassis.pid_heading_constants_set(8.8, 0.0, 52.0);  
 
   chassis.pid_turn_constants_set(3.40, 0.21, 24.5, 8.0);
   chassis.pid_turn_min_set(27);
@@ -132,6 +132,298 @@ void default_constants()
 
   chassis.pid_angle_behavior_set(ez::shortest);
   chassis.pid_odom_behavior_set(ez::shortest);
+}
+
+void color_15_sec_auton_precise_grab()    //color teamwork precise grab
+{
+  chassis.odom_pose_set({0_in, 0_in, 0_deg});
+  chassis.pid_targets_reset();
+  chassis.drive_sensor_reset();
+
+  claw.set(false);
+
+  chassis.drive_mode_set(ez::DISABLE);
+  chassis.drive_set(-25, -25);
+  toggler.tare_position();
+  uint32_t toggleTime = pros::millis();
+  const uint32_t TimeCeilToggle = 1250; 
+  toggler.move_relative(1275, 127); 
+  while (toggler.get_position() < 1000)
+   {
+    if (pros::millis() - toggleTime > TimeCeilToggle) 
+    {
+      break; 
+    }
+    pros::delay(10);
+  }
+  toggler.move(0);
+  chassis.drive_set(0, 0);
+
+  move_cascade_timed(127,350);
+  chassis.pid_odom_set(16.4_in, ds, true);
+  chassis.pid_wait();
+
+  chassis.pid_turn_set(90_deg, ts, cw);
+  chassis.pid_wait();
+
+  chassis.pid_odom_set(8.5_in, ds, true);
+  chassis.pid_wait();
+
+  move_cascade_timed(-90,300);
+  claw.set(true);
+  chassis.pid_wait();
+
+  move_cascade_timed(-90,100);
+  chassis.pid_odom_set(-15_in, ds, true);
+  chassis.pid_wait();
+
+  chassis.pid_turn_set(45_deg, ts, ccw);
+  chassis.pid_wait();
+
+  chassis.pid_odom_set(22_in, ds, true);
+  chassis.pid_wait();
+
+  chassis.pid_odom_set(4_in, 30);       
+  pros::delay(280);
+  claw.set(false);
+  chassis.pid_wait();
+
+  move_cascade_timed(127,500);
+  chassis.pid_odom_set(7.5_in, ds, true);
+  chassis.pid_wait();
+
+  chassis.pid_turn_set(180_deg, ts, cw);
+  chassis.pid_wait();
+
+  chassis.pid_odom_set(16_in, ds, true);
+  chassis.pid_wait();
+
+  move_cascade_timed(-90,300);
+  claw.set(true);
+  chassis.pid_wait();
+
+  chassis.pid_odom_set(-15.5_in, ds, true);
+  move_cascade_timed(-90,180);
+  chassis.pid_wait();
+
+  chassis.pid_turn_set(135_deg, ts, ccw);
+  chassis.pid_wait();
+
+  chassis.pid_odom_set(22_in, ds, true);
+  chassis.pid_wait();
+
+  chassis.pid_odom_set(4_in, 30);       
+  pros::delay(320);
+  claw.set(false);
+  chassis.pid_wait();
+
+  move_cascade_timed(127,720);
+  chassis.pid_odom_set(8.5_in, ds, true);
+  chassis.pid_wait();
+
+  chassis.pid_turn_set(-90_deg, ts, cw);
+  chassis.pid_wait();
+
+  chassis.pid_odom_set(17_in, ds, true);
+  chassis.pid_wait();
+
+  move_cascade_timed(-70,400);
+  claw.set(true);
+  chassis.pid_wait();
+
+  chassis.pid_odom_set(-10_in, ds, true);
+  move_cascade_timed(-90, 400);
+  chassis.pid_wait();
+}
+
+void noncolor_odom_precise_grab()
+{
+  chassis.odom_pose_set({0_in, 0_in, 0_deg});
+  chassis.pid_targets_reset();
+  chassis.drive_sensor_reset();
+
+  claw.set(false);
+
+  chassis.drive_mode_set(ez::DISABLE);
+  chassis.drive_set(-25, -25);
+
+  toggler.tare_position();
+  uint32_t toggleTime = pros::millis();
+  const uint32_t TimeCeilToggle = 1250; 
+
+  toggler.move_relative(1275, 127); 
+  while (toggler.get_position() < 1000)
+  {
+    if (pros::millis() - toggleTime > TimeCeilToggle) 
+    {
+      break; 
+    }
+    pros::delay(10);
+  }
+  toggler.move(0);
+
+  chassis.drive_set(0, 0);
+
+  move_cascade_timed(127, 320);
+  chassis.pid_odom_set(16_in, ds);
+  chassis.pid_wait();
+
+  chassis.pid_turn_set(-90_deg, ts, ccw);
+  chassis.pid_wait();
+
+  chassis.pid_odom_set(8_in, ds);
+  chassis.pid_wait();
+
+  move_cascade_timed(-90, 300);
+  claw.set(true);
+  
+  chassis.pid_odom_set(-15_in, ds);
+  chassis.pid_wait();
+
+  chassis.pid_turn_set(-45_deg, ts, cw);
+  chassis.pid_wait();
+
+  chassis.pid_odom_set(21_in, ds);
+  chassis.pid_wait();
+
+  chassis.pid_odom_set(5_in, 30);       //4
+  pros::delay(400);
+  claw.set(false);
+  chassis.pid_wait();
+
+  move_cascade_timed(127, 600);
+  chassis.pid_wait();
+
+  chassis.pid_turn_set(115_deg, ts, cw);
+  chassis.pid_wait_quick();
+
+  chassis.pid_odom_set(39_in, ds);
+  chassis.pid_wait();
+
+  move_cascade_timed(-90, 250);
+  claw.set(true);
+  chassis.pid_wait();
+  move_cascade_timed(-90, 150);
+  chassis.pid_wait();
+  /**
+   * 
+   */
+}
+
+void Skills_precise_grab()
+{
+  chassis.odom_pose_set({0_in, 0_in, 0_deg});
+  chassis.pid_targets_reset();
+  chassis.drive_sensor_reset();
+
+  claw.set(false);
+
+  chassis.drive_mode_set(ez::DISABLE);
+  chassis.drive_set(-25, -25);
+  toggler.tare_position();
+  uint32_t toggleTime = pros::millis();
+  const uint32_t TimeCeilToggle = 1250; 
+  toggler.move_relative(1275, 127); 
+  while (toggler.get_position() < 1000)
+   {
+    if (pros::millis() - toggleTime > TimeCeilToggle) 
+    {
+      break; 
+    }
+    pros::delay(10);
+  }
+  toggler.move(0);
+  chassis.drive_set(0, 0);
+
+  move_cascade_timed(127,350);
+  chassis.pid_odom_set(16.4_in, ds, true);
+  chassis.pid_wait();
+
+  chassis.pid_turn_set(90_deg, ts, cw);
+  chassis.pid_wait();
+
+  chassis.pid_odom_set(8.5_in, ds, true);
+  chassis.pid_wait();
+
+  move_cascade_timed(-90,300);
+  claw.set(true);
+  chassis.pid_wait();
+
+  move_cascade_timed(-90,100);
+  chassis.pid_odom_set(-15_in, ds, true);
+  chassis.pid_wait();
+
+  chassis.pid_turn_set(45_deg, ts, ccw);
+  chassis.pid_wait();
+
+  chassis.pid_odom_set(22_in, ds, true);
+  chassis.pid_wait();
+
+  chassis.pid_odom_set(4_in, 30);       
+  pros::delay(280);
+  claw.set(false);
+  chassis.pid_wait();
+
+  move_cascade_timed(127,500);
+  chassis.pid_odom_set(7.5_in, ds, true);
+  chassis.pid_wait();
+
+  chassis.pid_turn_set(180_deg, ts, cw);
+  chassis.pid_wait();
+
+  chassis.pid_odom_set(16_in, ds, true);
+  chassis.pid_wait();
+
+  move_cascade_timed(-90,300);
+  claw.set(true);
+  chassis.pid_wait();
+
+  chassis.pid_odom_set(-15.5_in, ds, true);
+  move_cascade_timed(-90,180);
+  chassis.pid_wait();
+
+  chassis.pid_turn_set(135_deg, ts, ccw);
+  chassis.pid_wait();
+
+  chassis.pid_odom_set(22_in, ds, true);
+  chassis.pid_wait();
+
+  chassis.pid_odom_set(4_in, 30);       
+  pros::delay(320);
+  claw.set(false);
+  chassis.pid_wait();
+
+  move_cascade_timed(127,720);
+  chassis.pid_odom_set(8.5_in, ds, true);
+  chassis.pid_wait();
+
+  chassis.pid_turn_set(-90_deg, ts, cw);
+  chassis.pid_wait();
+
+  chassis.pid_odom_set(17_in, ds, true);
+  chassis.pid_wait();
+
+  move_cascade_timed(-70,400);
+  claw.set(true);
+  chassis.pid_wait();
+
+  chassis.pid_odom_set(-10_in, ds, true);
+  move_cascade_timed(-90, 400);
+  chassis.pid_wait();
+
+  chassis.pid_turn_set(-225_deg, ts, ccw);
+  chassis.pid_wait();
+
+  chassis.pid_odom_set(-55_in, ds, true);
+  chassis.pid_wait();
+
+  cascade1.set_brake_mode(pros::E_MOTOR_BRAKE_COAST);
+  cascade2.set_brake_mode(pros::E_MOTOR_BRAKE_COAST);
+  cascade3.set_brake_mode(pros::E_MOTOR_BRAKE_COAST);
+  chassis.pid_wait();
+  /**
+   * 
+   */
 }
 
 void non_color_odom_2pin()    //non color odom
@@ -499,8 +791,7 @@ void Skills()
 
 // Testing1 odometry movement routine
 void odom_color_teamwork()
- {
-  chassis.odom_pose_set({0_in, 0_in, 0_deg});
+{
   chassis.pid_targets_reset();
   chassis.drive_sensor_reset();
 
@@ -511,20 +802,19 @@ void odom_color_teamwork()
 
   toggler.tare_position();
   uint32_t toggleTime = pros::millis();
-  const uint32_t TimeCeilToggle = 1250; 
+  const uint32_t TimeCeilToggle = 1250;
 
-  toggler.move_relative(1275, 127); 
-  while (toggler.get_position() < 1000)
-  {
-    if (pros::millis() - toggleTime > TimeCeilToggle) 
-    {
-      break; 
+  toggler.move_relative(1275, 127);
+  while (toggler.get_position() < 1000) {
+    if (pros::millis() - toggleTime > TimeCeilToggle) {
+      break;
     }
     pros::delay(10);
   }
   toggler.move(0);
-
   chassis.drive_set(0, 0);
+
+  chassis.odom_pose_set({0_in, 0_in, 0_deg});
 
   move_cascade_timed(127, 300);
   chassis.pid_odom_set(16.4_in, ds, true);
@@ -532,7 +822,6 @@ void odom_color_teamwork()
 
   chassis.pid_turn_set(90_deg, ts, cw);
   chassis.pid_wait();
-
   chassis.pid_odom_set(8.5_in, ds, true);
   chassis.pid_wait();
 
@@ -544,8 +833,7 @@ void odom_color_teamwork()
 
   chassis.pid_turn_set(45_deg, ts, ccw);
   chassis.pid_wait();
-
-  chassis.pid_odom_set(24.5_in, 40, true);
+  chassis.pid_odom_set({{10.82_in, 33.72_in}, fwd, 40}, true);
   pros::delay(1900);
   claw.set(false);
   chassis.pid_wait();
@@ -556,7 +844,6 @@ void odom_color_teamwork()
 
   chassis.pid_turn_set(180_deg, ts, cw);
   chassis.pid_wait();
-
   chassis.pid_odom_set(15.5_in, ds, true);
   chassis.pid_wait();
 
@@ -568,8 +855,7 @@ void odom_color_teamwork()
 
   chassis.pid_turn_set(135_deg, ts, ccw);
   chassis.pid_wait();
-  
-  chassis.pid_odom_set(25.5_in, 40, true);
+  chassis.pid_odom_set({{34.93_in, 21.77_in}, fwd, 40}, true);
   pros::delay(1900);
   claw.set(false);
   chassis.pid_wait();
@@ -580,7 +866,6 @@ void odom_color_teamwork()
 
   chassis.pid_turn_set(-90_deg, ts, cw);
   chassis.pid_wait();
-
   chassis.pid_odom_set(16_in, ds, true);
   chassis.pid_wait();
 
@@ -589,10 +874,10 @@ void odom_color_teamwork()
   chassis.pid_odom_set(-30_in, ds, true);
   move_cascade_timed(-90, 400);
   chassis.pid_wait();
+
   cascade1.set_brake_mode(pros::E_MOTOR_BRAKE_COAST);
   cascade2.set_brake_mode(pros::E_MOTOR_BRAKE_COAST);
   cascade3.set_brake_mode(pros::E_MOTOR_BRAKE_COAST);
-  chassis.pid_wait();
 }
 
 // Non-color autonomous routine
