@@ -94,12 +94,12 @@ void initialize() {
   
 
   // Autonomous Selector using LLEMU
-  ez::as::auton_selector.autons_add({
+  ez::as::auton_selector.autons_add({     
+      {"color precise grab", color_15_sec_auton_precise_grab}, 
       {"non color precise grab", noncolor_odom_precise_grab},                                // school, good 
-      {"Skills precise grab", Skills_precise_grab},                                        //house, good
-      {"color precise grab", color_15_sec_auton_precise_grab},
+      {"New Skills", Skills_precise_grab_2}, 
+      {"DO NOT USE (Old Skills precise grab)", Skills_precise_grab},                                        //house, good
 
-      {"DO NOT USE Skills", Skills},      
       {"DO NOT USE non color odom 2 pin", non_color_odom_2pin},                                  //good(should test more)    
       {"NO DO USE color auton only pid ", color_teamwork_PID_ONLY},                             //works but not the best    
       {"DO NOT USE non color odom one pin", non_color_odom_one_pin},                             //good                      
