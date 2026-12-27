@@ -644,7 +644,7 @@ void just_toggle()
 }
 
 // Skills autonomous routine
-void Skills()
+void Skills_blue()
 {
   chassis.odom_pose_set({0_in, 0_in, 0_deg});
   chassis.pid_targets_reset();
@@ -761,6 +761,125 @@ void Skills()
   cascade3.set_brake_mode(pros::E_MOTOR_BRAKE_COAST);
   chassis.pid_wait();
 
+
+}
+
+void Skills_red()
+{
+  chassis.odom_pose_set({0_in, 0_in, 0_deg});
+  chassis.pid_targets_reset();
+  chassis.drive_sensor_reset();
+
+  cascade1.set_brake_mode(pros::E_MOTOR_BRAKE_HOLD);
+  cascade2.set_brake_mode(pros::E_MOTOR_BRAKE_HOLD);
+  cascade3.set_brake_mode(pros::E_MOTOR_BRAKE_HOLD);
+
+  claw.set(false);
+
+  chassis.drive_mode_set(ez::DISABLE);
+  chassis.drive_set(-25, -25);
+  toggler.tare_position();
+  uint32_t toggleTime = pros::millis();
+  const uint32_t TimeCeilToggle = 2500; 
+  toggler.move_relative(5000, 127);  
+  while (toggler.get_position() < 1270)
+   {
+    if (pros::millis() - toggleTime > TimeCeilToggle) 
+    {
+      break; 
+    }
+    pros::delay(10);
+  }
+  
+  toggler.move(0);
+  chassis.drive_set(0, 0);
+
+  move_cascade_timed(127,400);          //preload lift
+  chassis.pid_odom_set(16.4_in, ds, true);
+  chassis.pid_wait();
+
+  chassis.pid_turn_set(90_deg, ts, cw);
+  chassis.pid_wait();
+
+  chassis.pid_odom_set(8.5_in, ds, true);
+  chassis.pid_wait();
+
+  move_cascade_timed(-90,300);
+  claw.set(true);                         //preload
+  chassis.pid_wait();
+
+  chassis.pid_odom_set(-16_in, ds, true);
+  chassis.pid_wait();
+
+  chassis.pid_turn_set(45_deg, ts, ccw);
+  chassis.pid_wait();
+
+  chassis.pid_odom_set(22_in, ds, true);
+  chassis.pid_wait();
+
+  chassis.pid_odom_set(6_in, 30);       
+  pros::delay(470);     //280           //first pin pickup
+  claw.set(false);
+  chassis.pid_wait();
+
+  move_cascade_timed(127,500);          //first pin lift
+  chassis.pid_odom_set(7.5_in, ds, true);
+  chassis.pid_wait();
+
+  chassis.pid_turn_set(180_deg, ts, cw);
+  chassis.pid_wait();
+
+  chassis.pid_odom_set(17_in, ds, true);  //16
+  chassis.pid_wait();
+
+  move_cascade_timed(-90,300);
+  claw.set(true);
+  chassis.pid_wait();
+
+  chassis.pid_odom_set(-15.5_in, ds, true);           //-15.5, backing up part
+  
+  move_cascade_timed(-90,180);
+  chassis.pid_wait();
+
+  chassis.pid_turn_set(135_deg, ts, ccw);
+  chassis.pid_wait();
+
+  chassis.pid_odom_set(22_in, ds, true);
+  chassis.pid_wait();
+
+  chassis.pid_odom_set(5_in, 30);       
+  pros::delay(400);                               //second pin pickup
+  claw.set(false);
+  chassis.pid_wait();
+
+  move_cascade_timed(127,1000);                    //second pin lift
+  chassis.pid_odom_set(7.5_in, ds, true);
+  chassis.pid_wait();
+
+  chassis.pid_turn_set(-90_deg, ts, cw);
+  chassis.pid_wait();
+
+  chassis.pid_odom_set(17_in, ds, true);
+  chassis.pid_wait();
+
+  move_cascade_timed(-70,400);
+  claw.set(true);
+  chassis.pid_wait();
+
+  chassis.pid_odom_set(-15_in, ds, true);
+  move_cascade_timed(-90, 400);
+  chassis.pid_wait();
+
+  chassis.pid_turn_set(-225_deg, ts, ccw);
+  chassis.pid_wait();
+
+  chassis.pid_odom_set(-55_in, ds, true);
+  chassis.pid_wait();
+
+  cascade1.set_brake_mode(pros::E_MOTOR_BRAKE_COAST);
+  cascade2.set_brake_mode(pros::E_MOTOR_BRAKE_COAST);
+  cascade3.set_brake_mode(pros::E_MOTOR_BRAKE_COAST);
+  chassis.pid_wait();
 
 }
 
