@@ -15,7 +15,7 @@ inline pros::Motor cascade2(-17);
 
 inline pros::Motor toggler(-11);
 
-inline ez::Piston claw('A', false);
+inline ez::Piston claw('H', false);         //when flase, starting position is that the claw is closed
 
 
 // inline pros::Motor intake(1);

@@ -26,8 +26,8 @@ DriftChassis chassis(
 // - `4.0` is the distance from the center of the wheel to the center of the robot
 // vert is parrelle to bot and horiz is perpen to bot
 
-ez::tracking_wheel horiz_tracker(-14, 2.03, -4.59);
-ez::tracking_wheel vert_tracker(15, 2.02, 0.00);   // This tracking wheel is parallel to the drive wheels r = 2    2.02
+ez::tracking_wheel horiz_tracker(-14, 2.03, 4.62);  //perpen to drivetrain x
+ez::tracking_wheel vert_tracker(15, 2.02, 0.05);   // This tracking wheel is parallel to the drive wheels r = 2    2.02
 
 pros::Distance back_distance(2);
 pros::Distance front_distance(9);
@@ -74,9 +74,11 @@ void initialize() {
   pros::delay(500);  // Stop the user from doing anything while legacy ports configure
 
   
-  chassis.odom_tracker_front_set(&horiz_tracker);
-  chassis.odom_tracker_right_set(&vert_tracker);
+  chassis.odom_tracker_front_set(&horiz_tracker);    //perpen
+  chassis.odom_tracker_right_set(&vert_tracker);    //parallel
   chassis.odom_enable(true);
+
+  chassis.drive_imu_scaler_set(1.00525523014);   //1.00551121082
 
   // Configure your chassis controls
   chassis.opcontrol_curve_buttons_toggle(true);   // Enables modifying the controller curve with buttons on the joysticks
@@ -94,21 +96,21 @@ void initialize() {
   
 
   // Autonomous Selector using LLEMU
-  ez::as::auton_selector.autons_add({     
-      {"color precise grab", color_15_sec_auton_precise_grab}, 
-      {"non color precise grab", noncolor_odom_precise_grab},                                // school, good 
-      {"New Skills", Skills_precise_grab_2}, 
-      {"DO NOT USE (Old Skills precise grab)", Skills_precise_grab},                                        //house, good
+  ez::as::auton_selector.autons_add({ 
+      {"non color 2pin", noncolor_teamwork_2pin}, 
 
-      {"DO NOT USE non color odom 2 pin", non_color_odom_2pin},                                  //good(should test more)    
-      {"NO DO USE color auton only pid ", color_teamwork_PID_ONLY},                             //works but not the best    
+      {"Skills", Skills}, 
+      {"color 2 pin", color_teamwork_2pin},                                
+      {"just toggle", just_toggle}, 
+      {"color 1pin", color_teamwork_1pin}, 
+      {"non color 1pin", noncolor_teamwork_1pin}, 
+
+
+      //{"NO DO USE color auton only pid ", color_teamwork_PID_ONLY},                             //works but not the best    
       {"DO NOT USE non color odom one pin", non_color_odom_one_pin},                             //good                      
-
       {"DOES NOT WORK color auton odom", odom_color_teamwork},                        //doest work                
       {"DOES NOT WORK color odom less route", color_odom_less_route},                 //doesnt work(house's) 
-
       {"DOES NOT WORK ukf noncolor", ukf_noncolor},
-
 
 
 
@@ -118,11 +120,11 @@ void initialize() {
       {"Pure Pursuit Wait Until\n\nGo to (24, 24) but start running an intake once the robot passes (12, 24)", odom_pure_pursuit_wait_until_example},
       {"Boomerang\n\nGo to (0, 24, 45) then come back to (0, 0, 0)", odom_boomerang_example},
       {"Boomerang Pure Pursuit\n\nGo to (0, 24, 45) on the way to (24, 24) then come back to (0, 0, 0)", odom_boomerang_injected_pure_pursuit_example},
+      {"Measure Offsets\n\nThis will turn the robot a bunch of times and calculate your offsets for your tracking wheels.", measure_offsets},
       
-      {"turn tune", interfered_example},
       {"dist offset measure",  measure_distance_offsets},
       {"Ufk localization testing", test_ukf_localization},
-      {"Measure Offsets\n\nThis will turn the robot a bunch of times and calculate your offsets for your tracking wheels.", measure_offsets},
+      {"turn tune", interfered_example},  
 
     }
 
@@ -303,11 +305,11 @@ void ez_template_extras() {
     //  When enabled:
     //  * use A and Y to increment / decrement the constants
     //  * use the arrow keys to navigate the constants
-    if (master.get_digital_new_press(DIGITAL_B))     // I chnaged this from X to Y b/c X is already used
+    if (master.get_digital_new_press(DIGITAL_Y))     // I chnaged this from X to Y b/c X is already used
       chassis.pid_tuner_toggle();
 
     // Trigger the selected autonomous routine
-    if (master.get_digital(DIGITAL_B) && master.get_digital(DIGITAL_DOWN)) {
+    if (master.get_digital(DIGITAL_DOWN) && master.get_digital(DIGITAL_B)) {
       pros::motor_brake_mode_e_t preference = chassis.drive_brake_get();
       autonomous();
       chassis.drive_brake_set(preference);
@@ -344,9 +346,9 @@ bool p = false;
 void opcontrol() {
   // This is preference to what you like to drive on
   chassis.drive_brake_set(MOTOR_BRAKE_COAST);
-  cascade1.set_brake_mode(pros::E_MOTOR_BRAKE_HOLD);
-  cascade2.set_brake_mode(pros::E_MOTOR_BRAKE_HOLD);
-  cascade3.set_brake_mode(pros::E_MOTOR_BRAKE_HOLD);
+  cascade1.set_brake_mode(pros::E_MOTOR_BRAKE_COAST);
+  cascade2.set_brake_mode(pros::E_MOTOR_BRAKE_COAST);
+  cascade3.set_brake_mode(pros::E_MOTOR_BRAKE_COAST);
 
   while (true) {
     // Gives you some extras to make EZ-Template ezier
@@ -370,6 +372,7 @@ void opcontrol() {
    
     // Available sizes: pros::E_TEXT_SMALL, pros::E_TEXT_MEDIUM, pros::E_TEXT_LARGE, pros::E_TEXT_MEDIUM_CENTER, pros::E_TEXT_LARGE_CENTER
     // Only print Cascade and Odom coordinates when the PID Tuner is NOT open
+
     if (!chassis.pid_tuner_enabled()) {
       pros::lcd::print(7, "X: %.2f  Y: %.2f  Theta: %.2f", chassis.odom_x_get(), chassis.odom_y_get(), chassis.odom_theta_get());
     }
@@ -409,29 +412,32 @@ void opcontrol() {
       cascade1.move(-127);         //127
       cascade3.move(127);
 
-      cascade2.move(127);
+      cascade2.move(-127);
 
+      /** 
       if(cascade1.get_position() < -2710)
       {
         cascade1.brake();
         cascade2.brake();
         cascade3.brake();
       }
+      */
     }
     else if (master.get_digital(DIGITAL_R2))        //push down
     {
-      cascade1.move(90);          //90
-      cascade3.move(-90);
+      cascade1.move(100);          //90
+      cascade3.move(-100);
 
-      cascade2.move(-90);
+      cascade2.move(100);
 
-       
+       /** 
       if(cascade1.get_position() > 0)
       {
         cascade1.brake();
         cascade2.brake();
         cascade3.brake();
       }
+        */
       
     }
     else
