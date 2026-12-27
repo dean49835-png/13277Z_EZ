@@ -97,9 +97,9 @@ void initialize() {
 
   // Autonomous Selector using LLEMU
   ez::as::auton_selector.autons_add({ 
-      {"Skills red", Skills_red}, 
-      {"color 2 pin", color_teamwork_2pin}, 
       {"non color 2pin", noncolor_teamwork_2pin},                                
+      {"Skills red", Skills_red},   //not only skills_red and skills_blue are different for colors, they have some differnt movmeents
+      {"color 2 pin", color_teamwork_2pin}, 
       {"just toggle", just_toggle}, 
       {"color 1pin", color_teamwork_1pin}, 
       {"non color 1pin", noncolor_teamwork_1pin}, 

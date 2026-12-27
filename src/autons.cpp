@@ -420,7 +420,7 @@ void noncolor_teamwork_2pin()
   chassis.pid_odom_set(18_in, ds);
   chassis.pid_wait();
 
-  move_cascade_timed(-80, 200);
+  move_cascade_timed(-80, 230);
   claw.set(true);
   chassis.pid_wait();
 
@@ -852,7 +852,7 @@ void Skills_red()
   claw.set(false);
   chassis.pid_wait();
 
-  move_cascade_timed(127,1000);                    //second pin lift
+  move_cascade_timed(127,950);                    //second pin lift
   chassis.pid_odom_set(7.5_in, ds, true);
   chassis.pid_wait();
 
