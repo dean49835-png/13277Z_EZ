@@ -427,7 +427,7 @@ void noncolor_teamwork_2pin()
   chassis.pid_odom_set(-10_in, ds);
   chassis.pid_wait();
 
-  move_cascade_timed(-80, 200);
+  move_cascade_timed(-127, 300);
   chassis.pid_wait();
   /**
    * 
